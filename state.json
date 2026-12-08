@@ -1,4 +1,11 @@
 {
-  "last_published_day": 0,
-  "published": []
+  "last_published_day": 1,
+  "published": [
+    {
+      "day": 1,
+      "date": "2026-12-08",
+      "issue_number": 1,
+      "issue_url": "https://github.com/lanmaozdwyl/daily-algorithm/issues/1"
+    }
+  ]
 }

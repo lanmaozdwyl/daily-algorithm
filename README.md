@@ -13,11 +13,11 @@
 ## 学习进度表
 
 <!-- PROGRESS_START -->
-当前进度：**0 / 30** 天
+当前进度：**1 / 30** 天
 
 | 天数 | 分类 | 主题 | 状态 | Issue |
 | :---: | :---: | :--- | :---: | :---: |
-| Day 01 | 基础入门 | [什么是算法？为什么要用算法？它能干什么？](lessons/day-01-what-is-algorithm.md) | ⬜ 待学习 | - |
+| Day 01 | 基础入门 | [什么是算法？为什么要用算法？它能干什么？](lessons/day-01-what-is-algorithm.md) | ✅ 2026-12-08 | [#1](https://github.com/lanmaozdwyl/daily-algorithm/issues/1) |
 | Day 02 | 基础入门 | [时间复杂度与空间复杂度（大 O 表示法）](lessons/day-02-time-space-complexity.md) | ⬜ 待学习 | - |
 | Day 03 | 线性结构 | [数组与双指针技巧](lessons/day-03-array-and-two-pointers.md) | ⬜ 待学习 | - |
 | Day 04 | 查找算法 | [二分查找：每次排除一半的威力](lessons/day-04-binary-search.md) | ⬜ 待学习 | - |
