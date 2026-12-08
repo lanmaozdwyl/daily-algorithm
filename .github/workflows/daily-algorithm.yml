@@ -1,0 +1,50 @@
+name: Daily Algorithm Lesson
+
+on:
+  schedule:
+    # 每天 UTC 00:00 运行 = 北京时间 08:00
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: '可选：手动指定发布第几天（留空则自动发布下一天）'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Publish daily algorithm issue and update progress
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TARGET_DAY: ${{ inputs.day }}
+        run: |
+          if [ -n "$TARGET_DAY" ]; then
+            python3 scripts/publish_daily.py --day "$TARGET_DAY"
+          else
+            python3 scripts/publish_daily.py
+          fi
+
+      - name: Commit updated state and README
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update daily algorithm progress"
+            git push
+          fi

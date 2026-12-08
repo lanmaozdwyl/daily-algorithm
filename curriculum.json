@@ -1,0 +1,246 @@
+{
+  "title": "每日一算法 · 30 天系统入门计划",
+  "language": "Python",
+  "days": [
+    {
+      "day": 1,
+      "slug": "what-is-algorithm",
+      "title": "什么是算法？为什么要用算法？它能干什么？",
+      "category": "基础入门",
+      "file": "lessons/day-01-what-is-algorithm.md",
+      "summary": "理解算法的本质、衡量好坏的直觉，以及算法在日常生活与工程中的核心价值。"
+    },
+    {
+      "day": 2,
+      "slug": "time-space-complexity",
+      "title": "时间复杂度与空间复杂度（大 O 表示法）",
+      "category": "基础入门",
+      "file": "lessons/day-02-time-space-complexity.md",
+      "summary": "学会用 O(1)、O(log n)、O(n)、O(n log n)、O(n²) 评估算法效率。"
+    },
+    {
+      "day": 3,
+      "slug": "array-and-two-pointers",
+      "title": "数组与双指针技巧",
+      "category": "线性结构",
+      "file": "lessons/day-03-array-and-two-pointers.md",
+      "summary": "掌握对撞指针与快慢指针，把 O(n²) 的嵌套循环优化成 O(n)。"
+    },
+    {
+      "day": 4,
+      "slug": "binary-search",
+      "title": "二分查找：每次排除一半的威力",
+      "category": "查找算法",
+      "file": "lessons/day-04-binary-search.md",
+      "summary": "理解二分查找的前提条件、边界写法，以及如何用 O(log n) 在十亿数据中秒级定位。"
+    },
+    {
+      "day": 5,
+      "slug": "hash-table",
+      "title": "哈希表：用空间换时间的经典思想",
+      "category": "数据结构",
+      "file": "lessons/day-05-hash-table.md",
+      "summary": "通过 Python dict/set 理解哈希查找原理，轻松解决两数之和、去重与频次统计。"
+    },
+    {
+      "day": 6,
+      "slug": "sorting-basics",
+      "title": "基础排序：冒泡、选择与插入排序",
+      "category": "排序算法",
+      "file": "lessons/day-06-sorting-basics.md",
+      "summary": "理解排序的稳定性与原地排序概念，手写三种 O(n²) 基础排序。"
+    },
+    {
+      "day": 7,
+      "slug": "merge-and-quick-sort",
+      "title": "分治思想：归并排序与快速排序",
+      "category": "排序算法",
+      "file": "lessons/day-07-merge-and-quick-sort.md",
+      "summary": "领会分而治之的核心思想，掌握工程中最常用的 O(n log n) 排序算法。"
+    },
+    {
+      "day": 8,
+      "slug": "sliding-window",
+      "title": "滑动窗口：高效处理连续子数组与子串",
+      "category": "线性结构",
+      "file": "lessons/day-08-sliding-window.md",
+      "summary": "掌握定长与不定长滑动窗口模板，解决最长无重复子串等经典问题。"
+    },
+    {
+      "day": 9,
+      "slug": "prefix-sum",
+      "title": "前缀和与差分数组",
+      "category": "线性结构",
+      "file": "lessons/day-09-prefix-sum.md",
+      "summary": "预处理区间信息，让区间求和与区间批量修改从 O(n) 降到 O(1)。"
+    },
+    {
+      "day": 10,
+      "slug": "linked-list",
+      "title": "链表基础与反转链表",
+      "category": "线性结构",
+      "file": "lessons/day-10-linked-list.md",
+      "summary": "对比数组与链表的内存特性，掌握哑节点（dummy node）与指针反转。"
+    },
+    {
+      "day": 11,
+      "slug": "stack-and-queue",
+      "title": "栈与队列：先进后出与先进先出",
+      "category": "数据结构",
+      "file": "lessons/day-11-stack-and-queue.md",
+      "summary": "理解括号匹配、表达式求值与任务调度背后的基础数据结构。"
+    },
+    {
+      "day": 12,
+      "slug": "monotonic-stack",
+      "title": "单调栈：快速寻找下一个更大元素",
+      "category": "数据结构",
+      "file": "lessons/day-12-monotonic-stack.md",
+      "summary": "用单调栈在 O(n) 时间内解决每日温度、柱状图最大矩形等问题。"
+    },
+    {
+      "day": 13,
+      "slug": "recursion",
+      "title": "递归思维：把大问题拆成相同的小问题",
+      "category": "核心思想",
+      "file": "lessons/day-13-recursion.md",
+      "summary": "掌握递归三要素（基准条件、递推关系、调用栈）与记忆化搜索。"
+    },
+    {
+      "day": 14,
+      "slug": "binary-tree-traversal",
+      "title": "二叉树与前中后序遍历",
+      "category": "树结构",
+      "file": "lessons/day-14-binary-tree-traversal.md",
+      "summary": "理解树形结构，掌握递归与迭代两种遍历方式。"
+    },
+    {
+      "day": 15,
+      "slug": "bfs-level-order",
+      "title": "广度优先搜索（BFS）与层序遍历",
+      "category": "搜索算法",
+      "file": "lessons/day-15-bfs-level-order.md",
+      "summary": "用队列按层扩展，解决二叉树层序遍历与无权图最短路径问题。"
+    },
+    {
+      "day": 16,
+      "slug": "dfs-and-tree-problems",
+      "title": "深度优先搜索（DFS）",
+      "category": "搜索算法",
+      "file": "lessons/day-16-dfs-and-tree-problems.md",
+      "summary": "深入理解递归回溯与路径探索，解决岛屿数量与树路径和问题。"
+    },
+    {
+      "day": 17,
+      "slug": "bst",
+      "title": "二叉搜索树（BST）",
+      "category": "树结构",
+      "file": "lessons/day-17-bst.md",
+      "summary": "理解左小右大的有序性质，以及中序遍历得到有序序列的特性。"
+    },
+    {
+      "day": 18,
+      "slug": "heap-and-priority-queue",
+      "title": "堆与优先队列（Top K 问题）",
+      "category": "数据结构",
+      "file": "lessons/day-18-heap-and-priority-queue.md",
+      "summary": "使用 Python heapq 高效维护最大/最小值，解决海量数据 Top K 问题。"
+    },
+    {
+      "day": 19,
+      "slug": "backtracking-subsets",
+      "title": "回溯算法（上）：排列、组合与子集",
+      "category": "核心思想",
+      "file": "lessons/day-19-backtracking-subsets.md",
+      "summary": "掌握“做选择 -> 递归 -> 撤销选择”的回溯通用模板。"
+    },
+    {
+      "day": 20,
+      "slug": "backtracking-pruning",
+      "title": "回溯算法（下）：剪枝优化与 N 皇后",
+      "category": "核心思想",
+      "file": "lessons/day-20-backtracking-pruning.md",
+      "summary": "通过提前剪枝避免无效搜索，攻克经典棋盘与约束满足问题。"
+    },
+    {
+      "day": 21,
+      "slug": "greedy-basics",
+      "title": "贪心算法：每一步都选当前最优",
+      "category": "核心思想",
+      "file": "lessons/day-21-greedy-basics.md",
+      "summary": "理解贪心选择性质，解决区间调度、跳跃游戏与找零问题。"
+    },
+    {
+      "day": 22,
+      "slug": "dp-intro",
+      "title": "动态规划入门：从爬楼梯到状态转移方程",
+      "category": "动态规划",
+      "file": "lessons/day-22-dp-intro.md",
+      "summary": "理解重叠子问题与最优子结构，迈出动态规划第一步。"
+    },
+    {
+      "day": 23,
+      "slug": "dp-knapsack",
+      "title": "动态规划经典：0-1 背包问题",
+      "category": "动态规划",
+      "file": "lessons/day-23-dp-knapsack.md",
+      "summary": "掌握二维 DP 表格与一维滚动数组优化技巧。"
+    },
+    {
+      "day": 24,
+      "slug": "dp-subsequence",
+      "title": "动态规划进阶：最长递增子序列与编辑距离",
+      "category": "动态规划",
+      "file": "lessons/day-24-dp-subsequence.md",
+      "summary": "掌握序列类与双字符串类 DP 的状态定义技巧。"
+    },
+    {
+      "day": 25,
+      "slug": "graph-representation",
+      "title": "图论基础：邻接表、邻接矩阵与遍历",
+      "category": "图论",
+      "file": "lessons/day-25-graph-representation.md",
+      "summary": "学会用图建模社交网络、地图导航与依赖关系。"
+    },
+    {
+      "day": 26,
+      "slug": "topological-sort",
+      "title": "拓扑排序：解决任务依赖与课程表问题",
+      "category": "图论",
+      "file": "lessons/day-26-topological-sort.md",
+      "summary": "掌握 Kahn 算法（入度表 + 队列）检测有向无环图与排序。"
+    },
+    {
+      "day": 27,
+      "slug": "dijkstra",
+      "title": "最短路径：Dijkstra 算法",
+      "category": "图论",
+      "file": "lessons/day-27-dijkstra.md",
+      "summary": "理解地图导航背后的核心算法：优先队列优化的 Dijkstra。"
+    },
+    {
+      "day": 28,
+      "slug": "union-find",
+      "title": "并查集（Union-Find）：高效维护连通性",
+      "category": "数据结构",
+      "file": "lessons/day-28-union-find.md",
+      "summary": "掌握路径压缩与按秩合并，近似 O(1) 判断元素是否属于同一集合。"
+    },
+    {
+      "day": 29,
+      "slug": "trie",
+      "title": "前缀树（Trie）：搜索引擎自动补全的原理",
+      "category": "数据结构",
+      "file": "lessons/day-29-trie.md",
+      "summary": "用字典树高效实现字符串前缀匹配与词典检索。"
+    },
+    {
+      "day": 30,
+      "slug": "review-and-roadmap",
+      "title": "30 天复盘与算法实战方法论",
+      "category": "总结提升",
+      "file": "lessons/day-30-review-and-roadmap.md",
+      "summary": "串联所有算法思维模型，建立面对新题时的系统化解题框架。"
+    }
+  ]
+}
