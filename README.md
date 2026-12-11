@@ -13,14 +13,14 @@
 ## 学习进度表
 
 <!-- PROGRESS_START -->
-当前进度：**3 / 30** 天
+当前进度：**4 / 30** 天
 
 | 天数 | 分类 | 主题 | 状态 | Issue |
 | :---: | :---: | :--- | :---: | :---: |
 | Day 01 | 基础入门 | [什么是算法？为什么要用算法？它能干什么？](lessons/day-01-what-is-algorithm.md) | ✅ 2026-12-08 | [#1](https://github.com/lanmaozdwyl/daily-algorithm/issues/1) |
 | Day 02 | 基础入门 | [时间复杂度与空间复杂度（大 O 表示法）](lessons/day-02-time-space-complexity.md) | ✅ 2026-12-09 | [#2](https://github.com/lanmaozdwyl/daily-algorithm/issues/2) |
 | Day 03 | 线性结构 | [数组与双指针技巧](lessons/day-03-array-and-two-pointers.md) | ✅ 2026-12-10 | [#3](https://github.com/lanmaozdwyl/daily-algorithm/issues/3) |
-| Day 04 | 查找算法 | [二分查找：每次排除一半的威力](lessons/day-04-binary-search.md) | ⬜ 待学习 | - |
+| Day 04 | 查找算法 | [二分查找：每次排除一半的威力](lessons/day-04-binary-search.md) | ✅ 2026-12-11 | [#4](https://github.com/lanmaozdwyl/daily-algorithm/issues/4) |
 | Day 05 | 数据结构 | [哈希表：用空间换时间的经典思想](lessons/day-05-hash-table.md) | ⬜ 待学习 | - |
 | Day 06 | 排序算法 | 基础排序：冒泡、选择与插入排序 | ⬜ 待学习 | - |
 | Day 07 | 排序算法 | 分治思想：归并排序与快速排序 | ⬜ 待学习 | - |
