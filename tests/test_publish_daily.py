@@ -58,11 +58,13 @@ class PublisherCase(unittest.TestCase):
         self.history[0]["notes"] = ["保留学习记录"]
         self.write_state(self.history)
         self.lesson = self.write_lesson(7)
-        self.enterContext(patch.object(publisher, "ROOT", self.root))
-        self.clock = self.enterContext(patch.object(publisher, "beijing_today", return_value=TODAY))
-        self.enterContext(patch.dict(os.environ, GITHUB_TOKEN="mock", GITHUB_REPOSITORY=REPO))
-        self.network = self.enterContext(patch("urllib.request.urlopen", side_effect=AssertionError))
-        self.api = self.enterContext(patch.object(publisher, "github_request", side_effect=AssertionError))
+        mocks = contextlib.ExitStack()
+        self.addCleanup(mocks.close)
+        mocks.enter_context(patch.object(publisher, "ROOT", self.root))
+        self.clock = mocks.enter_context(patch.object(publisher, "beijing_today", return_value=TODAY))
+        mocks.enter_context(patch.dict(os.environ, GITHUB_TOKEN="mock", GITHUB_REPOSITORY=REPO))
+        self.network = mocks.enter_context(patch("urllib.request.urlopen", side_effect=AssertionError))
+        self.api = mocks.enter_context(patch.object(publisher, "github_request", side_effect=AssertionError))
 
     def write_index(self):
         (self.root / "curriculum.json").write_text(
@@ -157,9 +159,18 @@ class LocalChecks(PublisherCase):
                 self.write_index()
                 self.assertIn("路径无效", self.offline(expected=1))
 
+    def test_unfinished_future_metadata_does_not_block_current_lesson(self):
+        self.days[7] = {"day": 8}
+        self.write_index()
+        self.assertIn("Day 07", self.offline("--dry-run"))
+        self.assertIn("缺少 title", self.offline("--day", "8", expected=1))
+        self.days[7]["title"] = "样本 8"
+        self.write_index()
+        self.assertIn("缺少 category", self.offline("--day", "8", expected=1))
+
     def test_invalid_markers_and_missing_readme(self):
         start, end = publisher.PROGRESS_START, publisher.PROGRESS_END
-        for text in ("", start, end, end + start, README + end, start + README):
+        for text in ("", start, end, end + start, README + end, start + README, "正文" + start + end):
             self.readme.write_text(text, encoding="utf-8")
             self.assertIn("PROGRESS", self.offline(expected=1))
         self.readme.unlink()
@@ -332,6 +343,22 @@ class IssueChecks(PublisherCase):
         self.write_lesson(8)
         self.assertIn("已创建 Day 08", self.invoke())
 
+    def test_retry_preserves_fresh_checkout_with_newer_progress_and_notes(self):
+        self.invoke()
+        self.clock.return_value = "2026-01-08"
+        self.issues.append(old_issue(8))
+        newer = dict(record(8), notes=["新进度"])
+        self.write_state(self.history + [newer])
+        self.readme.write_bytes(("新增说明\n" + README).encode())
+        self.assertIn("复用", self.invoke("--day", "7"))
+        entries = self.state()["published"]
+        self.assertEqual(entries[-1], newer)
+        self.assertEqual(entries[-2]["issue_number"], 72)
+        self.assertEqual(self.state()["last_published_day"], 8)
+        self.assertEqual(len(self.created), 1)
+        self.assertTrue(self.readme.read_bytes().decode().startswith("新增说明\n"))
+        self.assertIn("[#18]", self.readme.read_text(encoding="utf-8"))
+
     def test_a_failed_manual_jump_is_recovered_before_auto_advances(self):
         self.write_lesson(9)
         self.invoke("--day", "9")
@@ -400,6 +427,18 @@ class IssueChecks(PublisherCase):
         self.assertIn("多个 Issue", self.invoke(expected=1))
         self.assert_read_only(before)
 
+    def test_legacy_course_with_edited_title_stops_for_review(self):
+        before = self.snapshot()
+        self.issues.append(dict(old_issue(7), title="已改标题"))
+        self.assertIn("人工核对", self.invoke(expected=1))
+        self.assert_read_only(before)
+
+    def test_publication_ignores_incomplete_later_entry_in_the_progress_table(self):
+        self.days[7] = {"day": 8}
+        self.write_index()
+        self.assertIn("已创建 Day 07", self.invoke())
+        self.assertIn("| Day 08 | - | - | 待发布 | - |", self.readme.read_text(encoding="utf-8"))
+
     def test_an_unrelated_human_title_is_not_legacy_evidence(self):
         self.issues.append(dict(old_issue(7, 311), user={"login": "a-learner"}))
         self.assertIn("已创建 Day 07", self.invoke())
@@ -422,7 +461,7 @@ class IssueChecks(PublisherCase):
     def test_failed_or_incomplete_pagination_cannot_prove_absence(self):
         before = self.snapshot()
         page = self.issues + [dict(old_issue(7, n), pull_request={}) for n in range(100, 194)]
-        for responses in ([TimeoutError()], [None], [page, page], [page, {}], [page, OSError()]):
+        for responses in ([TimeoutError()], [None], [[None]], [page, page], [page, {}], [page, OSError()]):
             self.api.side_effect = responses
             self.assertIn("查询或比对失败", self.invoke(expected=1))
             self.assert_read_only(before)

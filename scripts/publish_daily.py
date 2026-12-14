@@ -54,9 +54,6 @@ def course_index(curriculum: dict) -> dict[int, dict]:
         day = item.get("day") if isinstance(item, dict) else None
         if type(day) is not int or day <= 0 or day in courses:
             raise ValueError(f"curriculum.json 课程编号无效或重复：{day}")
-        for key in ("title", "category"):
-            if not isinstance(item.get(key), str) or not item[key].strip():
-                raise ValueError(f"Day {day:02d} 缺少 {key}")
         courses[day] = item
     return dict(sorted(courses.items()))
 
@@ -178,6 +175,9 @@ def validate_lesson(body: str, day: int) -> None:
 
 
 def read_lesson(root: Path, item: dict) -> str:
+    for key in ("title", "category"):
+        if not isinstance(item.get(key), str) or not item[key].strip():
+            raise ValueError(f"Day {item['day']:02d} 缺少 {key}")
     path = lesson_path(root, item)
     if not path:
         raise ValueError(f"Day {item['day']:02d} 缺稿或课程路径无效：{item.get('file')}")
@@ -200,9 +200,10 @@ def render_issue(item: dict, body: str) -> dict:
 
 def read_progress(path: Path) -> tuple[str, str]:
     content = path.read_bytes().decode("utf-8")
-    if (content.count(PROGRESS_START) != 1 or content.count(PROGRESS_END) != 1
+    lines = {line.strip() for line in content.splitlines()}
+    if (any(content.count(mark) != 1 or mark not in lines for mark in (PROGRESS_START, PROGRESS_END))
             or content.index(PROGRESS_START) >= content.index(PROGRESS_END)):
-        raise ValueError("README.md 需要唯一且顺序正确的 PROGRESS_START / PROGRESS_END 标记")
+        raise ValueError("README.md 需要唯一、独立成行且顺序正确的 PROGRESS_START / PROGRESS_END 标记")
     before, rest = content.split(PROGRESS_START)
     _, after = rest.split(PROGRESS_END)
     return before, after
@@ -216,14 +217,15 @@ def render_progress_table(root: Path, courses: dict, published: dict) -> str:
         "| :---: | :---: | :--- | :---: | :---: |",
     ]
     for day, item in courses.items():
-        title = item["title"]
+        title = item.get("title") or "-"
+        category = item.get("category") or "-"
         if lesson_path(root, item):
             title = f"[{title}]({item['file']})"
         status, issue = "待发布", "-"
         if entry := published.get(day):
             status = f"已发布 {entry['date']}"
             issue = f"[#{entry['issue_number']}]({entry['issue_url']})"
-        lines.append(f"| Day {day:02d} | {item['category']} | {title} | {status} | {issue} |")
+        lines.append(f"| Day {day:02d} | {category} | {title} | {status} | {issue} |")
     return "\n".join(lines)
 
 
@@ -294,7 +296,9 @@ def list_issues(repo: str, token: str) -> Iterator[dict]:
         if not isinstance(batch, list) or len(batch) > 100:
             raise ValueError("Issue 列表格式错误")
         for issue in batch:
-            number = issue.get("number") if isinstance(issue, dict) else None
+            if not isinstance(issue, dict):
+                raise ValueError("Issue 分页结果包含非对象")
+            number = issue.get("number")
             if type(number) is not int or number <= 0 or number in seen:
                 raise ValueError("Issue 分页结果无效或重复")
             seen.add(number)
@@ -323,14 +327,15 @@ def issue_day(issue: dict) -> int | None:
         return int(markers[0])
     if prefix and not login:
         raise ValueError(f"Issue #{number} 缺少作者信息")
-    if login != "github-actions[bot]" or not prefix:
+    if login != "github-actions[bot]":
         return None
     labels = issue.get("labels")
-    if not isinstance(labels, list) or not any(
+    tagged = isinstance(labels, list) and any(
         isinstance(label, dict) and label.get("name") == "daily-algorithm" for label in labels
-    ):
-        raise ValueError(f"机器人 Issue #{issue['number']} 缺少课程标签")
-    return int(prefix[1])
+    )
+    if tagged != bool(prefix):
+        raise ValueError(f"机器人 Issue #{number} 的编号标题和课程标签不一致")
+    return int(prefix[1]) if prefix else None
 
 
 def issue_record(repo: str, day: int, issue: dict) -> dict:
@@ -341,7 +346,8 @@ def issue_record(repo: str, day: int, issue: dict) -> dict:
     created = issue.get("created_at")
     if not isinstance(created, str):
         raise ValueError(f"Issue #{number} 缺少创建时间")
-    timestamp = dt.datetime.fromisoformat(created)
+    # Python before 3.11 expects a numeric UTC offset instead of GitHub's trailing Z.
+    timestamp = dt.datetime.fromisoformat(created.replace("Z", "+00:00"))
     if timestamp.tzinfo is None:
         raise ValueError(f"Issue #{number} 的创建时间缺少时区")
     date = timestamp.astimezone(BEIJING).date().isoformat()

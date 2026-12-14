@@ -17,6 +17,7 @@ class WorkflowShell(unittest.TestCase):
         text = WORKFLOW.read_text(encoding="utf-8")
         blocks = re.findall(r"^        run: \|\n((?:          .*\n)+)", text, re.M)
         self.publish, self.save = map(textwrap.dedent, blocks)
+        self.workflow_text = text
         directory = tempfile.TemporaryDirectory(prefix="lanmao-r1-publisher-workflow-")
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
@@ -49,6 +50,7 @@ esac""")
         return result.stdout.splitlines()
 
     def test_blank_and_explicit_day_and_validation_error(self):
+        self.assertIn("GITHUB_REPOSITORY: " + "${{ github.repository }}", self.workflow_text)
         command = "python3 -B scripts/publish_daily.py"
         self.assertEqual(self.shell(self.publish), [command])
         self.assertEqual(self.shell(self.publish, TARGET_DAY="07"), [command + " --day=07"])
