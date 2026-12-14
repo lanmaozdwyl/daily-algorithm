@@ -1,50 +1,66 @@
-# 每日一算法（Daily Algorithm）
+# 每日一算法
 
-每天早上 **08:00（北京时间）** 由 GitHub Actions 自动推送一篇算法学习课程到 **Issues**，并同步更新下方进度表。所有代码示例均使用 **Python** 编写。
+30 天 Python 入门课程。先看 [课程表](#课程发布进度)，打开课文运行示例，做完练习后在对应 Issue 下打卡。关闭 Issue 可用来标记自己完成了这一课。表中日期只表示发布日。
 
-## 如何收到每日推送提醒
+## 接收与补读
 
-1. 点击本仓库右上角的 **Watch** → 选择 **All Activity**（或 **Custom → Issues**）。
-2. 在 GitHub Settings → Notifications 中开启邮件或 GitHub Mobile App 通知。
-3. 每天早上 08:00 收到新 Issue 提醒后，学习完成并在评论区打卡，最后关闭 Issue。
+- 在 GitHub 仓库选择 **Watch → Custom → Issues** 或 **All Activity**，按需要开启邮件或移动通知。
+- 工作流计划在北京时间每天 08:00 触发，GitHub 排队可能延迟。当天已有发布时，自动运行会跳过。
+- 第 6 期的历史 Issue 只有学习提纲。完整内容见 [基础排序](lessons/day-06-sorting-basics.md) 和 [分治排序](lessons/day-07-merge-and-quick-sort.md)。保留原来的打卡记录。
 
-> 也可以进入仓库的 **Actions → Daily Algorithm Lesson → Run workflow** 手动立即触发一次推送（支持指定天数）。
+## 预览与测试
 
-## 学习进度表
+在仓库根目录使用 Python 3.12。以下命令在本地运行，无需 GitHub 登录。预览会显示课程正文和打卡清单，包含已经发布的课程。
+
+```sh
+python3 -B scripts/publish_daily.py --day 7 --dry-run
+python3 -B -m unittest discover -s tests -v
+```
+
+发布器对所选课程的 Python 示例只做语法检查。排序课测试会核对代码摘要并运行经审阅的示例，更新示例后须先审阅代码再同步测试摘要。
+
+## 维护发布进度
+
+- `curriculum.json` 决定课程编号和路径，正文在 `lessons/`。发布前检查对应 Day 标题、具体讲解、Python 示例和练习。题目质量仍需人工审阅。缺稿或校验失败会停止，待补好该课后重试。后面的缺稿不影响当前课。
+- 计划任务与手动入口共用一个并发组。手动运行 **Actions → Daily Algorithm Lesson** 会产生真实发布。留空按北京时间选择最早未发课程，显式编号允许单独发布尚未发布的课程，同一天也可以补发。对于已发布的编号直接跳过。
+- `state.json` 中的 published 保存每课的日期、Issue 编号和链接。last_published_day 表示最高已发编号。按最早缺项补课，保留中间的空缺。
+- 创建前核对机器人创建的公开及已关闭课程 Issue。创建回执或进度推送失败时，先核对仓库最新进度以及已开、已关的 Issue。确认唯一匹配后再重跑，程序可复用原编号、链接和日期。匹配歧义、状态冲突或查询失败时先人工核实，保留评论和打卡。旧课若同时失去标题编号和标签，可能无法自动找回。
+
+## 课程发布进度
 
 <!-- PROGRESS_START -->
-当前进度：**6 / 30** 天
+已发布 **6 / 30** 课。学习完成情况请查看各期 Issue 的打卡记录。
 
-| 天数 | 分类 | 主题 | 状态 | Issue |
+| 天数 | 分类 | 主题 | 发布状态（北京时间） | Issue |
 | :---: | :---: | :--- | :---: | :---: |
-| Day 01 | 基础入门 | [什么是算法？为什么要用算法？它能干什么？](lessons/day-01-what-is-algorithm.md) | ✅ 2026-12-08 | [#1](https://github.com/lanmaozdwyl/daily-algorithm/issues/1) |
-| Day 02 | 基础入门 | [时间复杂度与空间复杂度（大 O 表示法）](lessons/day-02-time-space-complexity.md) | ✅ 2026-12-09 | [#2](https://github.com/lanmaozdwyl/daily-algorithm/issues/2) |
-| Day 03 | 线性结构 | [数组与双指针技巧](lessons/day-03-array-and-two-pointers.md) | ✅ 2026-12-10 | [#3](https://github.com/lanmaozdwyl/daily-algorithm/issues/3) |
-| Day 04 | 查找算法 | [二分查找：每次排除一半的威力](lessons/day-04-binary-search.md) | ✅ 2026-12-11 | [#4](https://github.com/lanmaozdwyl/daily-algorithm/issues/4) |
-| Day 05 | 数据结构 | [哈希表：用空间换时间的经典思想](lessons/day-05-hash-table.md) | ✅ 2026-12-12 | [#5](https://github.com/lanmaozdwyl/daily-algorithm/issues/5) |
-| Day 06 | 排序算法 | 基础排序：冒泡、选择与插入排序 | ✅ 2026-12-13 | [#6](https://github.com/lanmaozdwyl/daily-algorithm/issues/6) |
-| Day 07 | 排序算法 | 分治思想：归并排序与快速排序 | ⬜ 待学习 | - |
-| Day 08 | 线性结构 | 滑动窗口：高效处理连续子数组与子串 | ⬜ 待学习 | - |
-| Day 09 | 线性结构 | 前缀和与差分数组 | ⬜ 待学习 | - |
-| Day 10 | 线性结构 | 链表基础与反转链表 | ⬜ 待学习 | - |
-| Day 11 | 数据结构 | 栈与队列：先进后出与先进先出 | ⬜ 待学习 | - |
-| Day 12 | 数据结构 | 单调栈：快速寻找下一个更大元素 | ⬜ 待学习 | - |
-| Day 13 | 核心思想 | 递归思维：把大问题拆成相同的小问题 | ⬜ 待学习 | - |
-| Day 14 | 树结构 | 二叉树与前中后序遍历 | ⬜ 待学习 | - |
-| Day 15 | 搜索算法 | 广度优先搜索（BFS）与层序遍历 | ⬜ 待学习 | - |
-| Day 16 | 搜索算法 | 深度优先搜索（DFS） | ⬜ 待学习 | - |
-| Day 17 | 树结构 | 二叉搜索树（BST） | ⬜ 待学习 | - |
-| Day 18 | 数据结构 | 堆与优先队列（Top K 问题） | ⬜ 待学习 | - |
-| Day 19 | 核心思想 | 回溯算法（上）：排列、组合与子集 | ⬜ 待学习 | - |
-| Day 20 | 核心思想 | 回溯算法（下）：剪枝优化与 N 皇后 | ⬜ 待学习 | - |
-| Day 21 | 核心思想 | 贪心算法：每一步都选当前最优 | ⬜ 待学习 | - |
-| Day 22 | 动态规划 | 动态规划入门：从爬楼梯到状态转移方程 | ⬜ 待学习 | - |
-| Day 23 | 动态规划 | 动态规划经典：0-1 背包问题 | ⬜ 待学习 | - |
-| Day 24 | 动态规划 | 动态规划进阶：最长递增子序列与编辑距离 | ⬜ 待学习 | - |
-| Day 25 | 图论 | 图论基础：邻接表、邻接矩阵与遍历 | ⬜ 待学习 | - |
-| Day 26 | 图论 | 拓扑排序：解决任务依赖与课程表问题 | ⬜ 待学习 | - |
-| Day 27 | 图论 | 最短路径：Dijkstra 算法 | ⬜ 待学习 | - |
-| Day 28 | 数据结构 | 并查集（Union-Find）：高效维护连通性 | ⬜ 待学习 | - |
-| Day 29 | 数据结构 | 前缀树（Trie）：搜索引擎自动补全的原理 | ⬜ 待学习 | - |
-| Day 30 | 总结提升 | 30 天复盘与算法实战方法论 | ⬜ 待学习 | - |
+| Day 01 | 基础入门 | [什么是算法？为什么要用算法？它能干什么？](lessons/day-01-what-is-algorithm.md) | 已发布 2026-12-08 | [#1](https://github.com/lanmaozdwyl/daily-algorithm/issues/1) |
+| Day 02 | 基础入门 | [时间复杂度与空间复杂度（大 O 表示法）](lessons/day-02-time-space-complexity.md) | 已发布 2026-12-09 | [#2](https://github.com/lanmaozdwyl/daily-algorithm/issues/2) |
+| Day 03 | 线性结构 | [数组与双指针技巧](lessons/day-03-array-and-two-pointers.md) | 已发布 2026-12-10 | [#3](https://github.com/lanmaozdwyl/daily-algorithm/issues/3) |
+| Day 04 | 查找算法 | [二分查找：每次排除一半的威力](lessons/day-04-binary-search.md) | 已发布 2026-12-11 | [#4](https://github.com/lanmaozdwyl/daily-algorithm/issues/4) |
+| Day 05 | 数据结构 | [哈希表：用空间换时间的经典思想](lessons/day-05-hash-table.md) | 已发布 2026-12-12 | [#5](https://github.com/lanmaozdwyl/daily-algorithm/issues/5) |
+| Day 06 | 排序算法 | [基础排序：冒泡、选择与插入排序](lessons/day-06-sorting-basics.md) | 已发布 2026-12-13 | [#6](https://github.com/lanmaozdwyl/daily-algorithm/issues/6) |
+| Day 07 | 排序算法 | [分治思想：归并排序与快速排序](lessons/day-07-merge-and-quick-sort.md) | 待发布 | - |
+| Day 08 | 线性结构 | 滑动窗口：高效处理连续子数组与子串 | 待发布 | - |
+| Day 09 | 线性结构 | 前缀和与差分数组 | 待发布 | - |
+| Day 10 | 线性结构 | 链表基础与反转链表 | 待发布 | - |
+| Day 11 | 数据结构 | 栈与队列：先进后出与先进先出 | 待发布 | - |
+| Day 12 | 数据结构 | 单调栈：快速寻找下一个更大元素 | 待发布 | - |
+| Day 13 | 核心思想 | 递归思维：把大问题拆成相同的小问题 | 待发布 | - |
+| Day 14 | 树结构 | 二叉树与前中后序遍历 | 待发布 | - |
+| Day 15 | 搜索算法 | 广度优先搜索（BFS）与层序遍历 | 待发布 | - |
+| Day 16 | 搜索算法 | 深度优先搜索（DFS） | 待发布 | - |
+| Day 17 | 树结构 | 二叉搜索树（BST） | 待发布 | - |
+| Day 18 | 数据结构 | 堆与优先队列（Top K 问题） | 待发布 | - |
+| Day 19 | 核心思想 | 回溯算法（上）：排列、组合与子集 | 待发布 | - |
+| Day 20 | 核心思想 | 回溯算法（下）：剪枝优化与 N 皇后 | 待发布 | - |
+| Day 21 | 核心思想 | 贪心算法：每一步都选当前最优 | 待发布 | - |
+| Day 22 | 动态规划 | 动态规划入门：从爬楼梯到状态转移方程 | 待发布 | - |
+| Day 23 | 动态规划 | 动态规划经典：0-1 背包问题 | 待发布 | - |
+| Day 24 | 动态规划 | 动态规划进阶：最长递增子序列与编辑距离 | 待发布 | - |
+| Day 25 | 图论 | 图论基础：邻接表、邻接矩阵与遍历 | 待发布 | - |
+| Day 26 | 图论 | 拓扑排序：解决任务依赖与课程表问题 | 待发布 | - |
+| Day 27 | 图论 | 最短路径：Dijkstra 算法 | 待发布 | - |
+| Day 28 | 数据结构 | 并查集（Union-Find）：高效维护连通性 | 待发布 | - |
+| Day 29 | 数据结构 | 前缀树（Trie）：搜索引擎自动补全的原理 | 待发布 | - |
+| Day 30 | 总结提升 | 30 天复盘与算法实战方法论 | 待发布 | - |
 <!-- PROGRESS_END -->
