@@ -1,23 +1,25 @@
 # 每日一算法
 
-30 天 Python 入门课程。先看 [课程表](#课程发布进度)，打开课文运行示例，做完练习后在对应 Issue 下打卡。关闭 Issue 可用来标记自己完成了这一课。表中日期只表示发布日。
+30 天 Python 入门课程。先看 [课程表](#课程发布进度)，打开课文运行示例，做完练习后在对应 Issue 下打卡。关闭 Issue 可用来标记自己完成了这一课。表中有链接的课文都可以提前阅读。发布日和 Issue 只根据真实发布记录显示。
 
 ## 接收与补读
 
 - 在 GitHub 仓库选择 **Watch → Custom → Issues** 或 **All Activity**，按需要开启邮件或移动通知。
 - 工作流计划在北京时间每天 08:00 触发，GitHub 排队可能延迟。当天已有发布时，自动运行会跳过。
-- 第 6 期的历史 Issue 只有学习提纲。完整内容见 [基础排序](lessons/day-06-sorting-basics.md) 和 [分治排序](lessons/day-07-merge-and-quick-sort.md)。保留原来的打卡记录。
+- [第 6 期](https://github.com/lanmaozdwyl/daily-algorithm/issues/6) 和 [第 7 期](https://github.com/lanmaozdwyl/daily-algorithm/issues/7) 的原帖只有提纲。请分别阅读 [基础排序](lessons/day-06-sorting-basics.md) 与 [归并排序和快速排序](lessons/day-07-merge-and-quick-sort.md)，继续在原帖打卡。
 
 ## 预览与测试
 
 在仓库根目录使用 Python 3.12。以下命令在本地运行，无需 GitHub 登录。预览会显示课程正文和打卡清单，包含已经发布的课程。
 
 ```sh
-python3 -B scripts/publish_daily.py --day 7 --dry-run
+python3 -B scripts/publish_daily.py --day 8 --dry-run
 python3 -B -m unittest discover -s tests -v
 ```
 
-发布器对所选课程的 Python 示例只做语法检查。排序课测试会核对代码摘要并运行经审阅的示例，更新示例后须先审阅代码再同步测试摘要。
+第 3 课的三个 Python 片段需要按顺序放在同一文件里运行，最后的示例会调用前两个函数。第 6–15 课可直接运行各课完整的 Python 代码块。
+
+发布器只检查示例语法。第 6–15 课的专项测试会核对代码摘要、运行示例并检查输出。更新代码时先审阅变动，再更新测试摘要。上面的全量命令覆盖课程和发布器。GitHub 定时工作流只执行发布器测试。
 
 ## 维护发布进度
 
@@ -29,7 +31,7 @@ python3 -B -m unittest discover -s tests -v
 ## 课程发布进度
 
 <!-- PROGRESS_START -->
-已发布 **6 / 30** 课。学习完成情况请查看各期 Issue 的打卡记录。
+已发布 **7 / 30** 课。学习完成情况请查看各期 Issue 的打卡记录。
 
 | 天数 | 分类 | 主题 | 发布状态（北京时间） | Issue |
 | :---: | :---: | :--- | :---: | :---: |
@@ -39,15 +41,15 @@ python3 -B -m unittest discover -s tests -v
 | Day 04 | 查找算法 | [二分查找：每次排除一半的威力](lessons/day-04-binary-search.md) | 已发布 2026-12-11 | [#4](https://github.com/lanmaozdwyl/daily-algorithm/issues/4) |
 | Day 05 | 数据结构 | [哈希表：用空间换时间的经典思想](lessons/day-05-hash-table.md) | 已发布 2026-12-12 | [#5](https://github.com/lanmaozdwyl/daily-algorithm/issues/5) |
 | Day 06 | 排序算法 | [基础排序：冒泡、选择与插入排序](lessons/day-06-sorting-basics.md) | 已发布 2026-12-13 | [#6](https://github.com/lanmaozdwyl/daily-algorithm/issues/6) |
-| Day 07 | 排序算法 | [分治思想：归并排序与快速排序](lessons/day-07-merge-and-quick-sort.md) | 待发布 | - |
-| Day 08 | 线性结构 | 滑动窗口：高效处理连续子数组与子串 | 待发布 | - |
-| Day 09 | 线性结构 | 前缀和与差分数组 | 待发布 | - |
-| Day 10 | 线性结构 | 链表基础与反转链表 | 待发布 | - |
-| Day 11 | 数据结构 | 栈与队列：先进后出与先进先出 | 待发布 | - |
-| Day 12 | 数据结构 | 单调栈：快速寻找下一个更大元素 | 待发布 | - |
-| Day 13 | 核心思想 | 递归思维：把大问题拆成相同的小问题 | 待发布 | - |
-| Day 14 | 树结构 | 二叉树与前中后序遍历 | 待发布 | - |
-| Day 15 | 搜索算法 | 广度优先搜索（BFS）与层序遍历 | 待发布 | - |
+| Day 07 | 排序算法 | [分治思想：归并排序与快速排序](lessons/day-07-merge-and-quick-sort.md) | 已发布 2026-12-14 | [#7](https://github.com/lanmaozdwyl/daily-algorithm/issues/7) |
+| Day 08 | 线性结构 | [滑动窗口：高效处理连续子数组与子串](lessons/day-08-sliding-window.md) | 待发布 | - |
+| Day 09 | 线性结构 | [前缀和与差分数组](lessons/day-09-prefix-sum.md) | 待发布 | - |
+| Day 10 | 线性结构 | [链表基础与反转链表](lessons/day-10-linked-list.md) | 待发布 | - |
+| Day 11 | 数据结构 | [栈与队列：先进后出与先进先出](lessons/day-11-stack-and-queue.md) | 待发布 | - |
+| Day 12 | 数据结构 | [单调栈：快速寻找下一个更大元素](lessons/day-12-monotonic-stack.md) | 待发布 | - |
+| Day 13 | 核心思想 | [递归思维：把大问题拆成相同的小问题](lessons/day-13-recursion.md) | 待发布 | - |
+| Day 14 | 树结构 | [二叉树与前中后序遍历](lessons/day-14-binary-tree-traversal.md) | 待发布 | - |
+| Day 15 | 搜索算法 | [广度优先搜索（BFS）与层序遍历](lessons/day-15-bfs-level-order.md) | 待发布 | - |
 | Day 16 | 搜索算法 | 深度优先搜索（DFS） | 待发布 | - |
 | Day 17 | 树结构 | 二叉搜索树（BST） | 待发布 | - |
 | Day 18 | 数据结构 | 堆与优先队列（Top K 问题） | 待发布 | - |
