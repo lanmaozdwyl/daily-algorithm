@@ -157,6 +157,13 @@ class LessonExamples(unittest.TestCase):
         root = Node(10**9, Node(-10**9), Node(10**9))
         self.assertEqual(namespace["preorder"](root), [10**9, -10**9, 10**9])
 
+    def test_level_order_defers_children_until_both_parents_are_processed(self):
+        example = self.namespaces["day-15-bfs-level-order.md"]
+        Node = example["TreeNode"]
+        # After B leaves the queue, C waits in front of D and E.
+        root = Node("A", Node("B", Node("D"), Node("E")), Node("C"))
+        self.assertEqual(example["level_order"](root), [["A"], ["B", "C"], ["D", "E"]])
+
     def test_level_order_matches_depth_reference_and_boundaries(self):
         namespace = self.namespaces["day-15-bfs-level-order.md"]
         Node = namespace["TreeNode"]

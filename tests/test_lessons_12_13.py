@@ -160,6 +160,13 @@ class MonotonicStackAndRecursionTests(unittest.TestCase):
             [2, 1, 0],
         )
 
+    def test_values_and_waits_distinguish_found_minus_one_and_missing(self):
+        greater = self.functions["next_greater_values"]
+        waits = self.functions["daily_temperatures"]
+        self.assertEqual(greater([-2, -1]), [-1, -1])
+        self.assertEqual(waits([-2, -1]), [1, 0])
+        self.assertEqual(waits([20, 18, 18, 19]), [0, 2, 1, 0])
+
     def test_climb_stairs_matches_reference_for_small_samples(self):
         naive = self.functions["climb_stairs_recursive"]
         memoized = self.functions["climb_stairs_memoized"]
@@ -211,8 +218,8 @@ class MonotonicStackAndRecursionTests(unittest.TestCase):
     def test_lessons_explain_strict_rule_and_stack_depth(self):
         day12 = self.sources["day-12-monotonic-stack.md"]
         day13 = self.sources["day-13-recursion.md"]
-        self.assertIn("相等时必须使用严格的", day12)
-        self.assertIn("每个下标只会入栈一次、出栈一次", day12)
+        self.assertIn("单调不增", day12)
+        self.assertIn("最多出栈一次", day12)
         self.assertIn("栈深度是 " + chr(96) + "O(n)" + chr(96), day13)
         self.assertIn("递归限制", day13)
 
