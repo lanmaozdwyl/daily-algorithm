@@ -177,6 +177,36 @@ class LessonExamples(unittest.TestCase):
             visit(root, 0)
             return levels
 
+        def shapes(size):
+            if size == 0:
+                yield None
+                return
+            for left_size in range(size):
+                right_size = size - 1 - left_size
+                for left in shapes(left_size):
+                    for right in shapes(right_size):
+                        yield (left, right)
+
+        def build(shape, values):
+            iterator = iter(values)
+
+            def visit(form):
+                if form is None:
+                    return None
+                node = Node(next(iterator))
+                node.left = visit(form[0])
+                node.right = visit(form[1])
+                return node
+
+            return visit(shape)
+
+        for size in range(4):
+            for shape in shapes(size):
+                for values in product((-1, 0, 1), repeat=size):
+                    root = build(shape, values)
+                    with self.subTest(size=size, values=values, order="level_order"):
+                        self.assertEqual(level_order(root), expected_levels(root))
+
         self.assertEqual(level_order(None), [])
         single = Node(7)
         self.assertEqual(level_order(single), [[7]])
