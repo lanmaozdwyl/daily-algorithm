@@ -17,6 +17,7 @@
 | 复现与计划 | `d3edc845088e0861afed833e84e8519833910d14` |
 | Day 06 | `34869c33957af5d71a58ed59ea1377bc212e1332` |
 | Day 07 | `5447984b4f5f96712b3a2e3c7bc247d36bbf5d6e` |
+| Markdown 示例测试 | `90cdbf2856e44fa875739e3975f6b7c75b183a88` |
 
 ## 本地验证
 
@@ -37,7 +38,7 @@
 
 ## 复验命令
 
-在仓库根目录使用 Python 3.12 和标准库，保留首次校验值用于前后比较。
+在本分支仓库根目录使用 Python 3.12 和标准库，保留首次校验值用于前后比较。若用 `git archive` 导出的副本复测，可在原工作树单独运行 Git 检查。
 
 ```sh
 before=$(shasum -a 256 README.md state.json)
@@ -45,9 +46,55 @@ python3 -B -m unittest discover -s tests -p 'test_sorting_lessons.py' -v
 python3 -B scripts/publish_daily.py --day 6 --dry-run
 python3 -B scripts/publish_daily.py --day 7 --dry-run
 test "$before" = "$(shasum -a 256 README.md state.json)"
+```
+
+基线脚本只打印正文长度。以下命令在同一离线预览路径上用标准库读取函数返回前的 `issue_body`，逐字核对正文。它针对本分支的脚本结构，后续发布器若改了变量或拆分函数，需按新结构核实。
+
+```sh
+python3 -B - <<'PY'
+import json
+import sys
+from pathlib import Path
+from scripts import publish_daily
+
+def capture(frame, event, arg):
+    if event == "return" and frame.f_code is publish_daily.main.__code__:
+        bodies.append(frame.f_locals["issue_body"])
+
+days = json.loads(Path("curriculum.json").read_text(encoding="utf-8"))["days"]
+for day in (6, 7):
+    item, = [row for row in days if row["day"] == day]
+    lesson = Path(item["file"]).read_text(encoding="utf-8").strip()
+    assert lesson.startswith(f"# Day {day:02d}：{item['title']}\n")
+    bodies = []
+    sys.argv = ["publish_daily.py", "--day", str(day), "--dry-run"]
+    sys.setprofile(capture)
+    try:
+        result = publish_daily.main()
+    finally:
+        sys.setprofile(None)
+    assert result == 0
+    body, = bodies
+    text, footer = body.split("\n\n---\n### 今日打卡\n")
+    assert text == lesson and body.count("今日打卡") == 1
+    assert len(footer.splitlines()) == 3 and body.count("- [ ] ") == 3
+    print(day, len(lesson), len(body), "正文一致，打卡清单 1 份 3 项")
+PY
+```
+
+在 Git 工作树确认边界和固定起点。
+
+```sh
 git diff --exit-code 75f0874ad6a22272bff1ab5e33d796f63030c392 -- README.md state.json
+git diff --check 75f0874ad6a22272bff1ab5e33d796f63030c392...HEAD
+git diff --name-status 75f0874ad6a22272bff1ab5e33d796f63030c392...HEAD
+git status --porcelain=v1 --untracked-files=all
+git rev-parse HEAD
 ```
 
 ## 限制与回退
 
-本地补稿不会改写已发布 Issue。Day 08–30 仍待编写，发布校验与跨分支联合试跑另行验收。未合入时保留本分支并沿用固定基线即可。若已集成，按提交的倒序撤销本窗口的改动，保持发布记录和线上互动不变。
+- 课堂快排为保序的三路列表实现。连续分偏时最坏时间与列表峰值空间均为 O(n²)，栈深 O(n)，大输入可能触及 Python 递归限制。
+- 本地补稿不会更新历史 Issue。建议课程正式可访问且获得授权后，在原 Issue #6 补充课程链接，保留编号、评论、打卡和发布记录，避免重复开单。
+- Day 08–30 仍待编写。总控需联合发布校验离线试跑 Day 07，并确认 Day 08 缺稿时停止。
+- 未合入时保留本分支并沿用固定基线即可。若已单独合并本窗口，审阅后可用 `git revert -m 1 <本窗口合并提交>` 撤销该合并，保持其他窗口和历史发布记录不变。
