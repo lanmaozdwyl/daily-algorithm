@@ -10,13 +10,13 @@
 
 ## 可复现验证
 
-工作树使用 Python 3.12。以下命令均在仓库根目录执行，Python 3.12 路径为 /Users/lanmao/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3。
+使用 Python 3.12，在窗口 D 原始交付的仓库根目录执行以下命令。
 
-- /Users/lanmao/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B -m unittest discover -s tests -p 'test_lessons_14_15.py' -v
+- `python3 -B -m unittest discover -s tests -p 'test_lessons_14_15.py' -v`
   - 结果：3 项测试全部通过。
-- /Users/lanmao/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B scripts/publish_daily.py --day 14 --dry-run
+- `python3 -B scripts/publish_daily.py --day 14 --dry-run`
   - 结果：退出码 0，预览标题为 [Day 14] 二叉树与前中后序遍历。
-- /Users/lanmao/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B scripts/publish_daily.py --day 15 --dry-run
+- `python3 -B scripts/publish_daily.py --day 15 --dry-run`
   - 结果：退出码 0，预览标题为 [Day 15] 广度优先搜索（BFS）与层序遍历。
 - git diff --check 2ef1bb482d7bb63192f0f096bfc6e91febe03d83...HEAD
   - 结果：无空白错误。
