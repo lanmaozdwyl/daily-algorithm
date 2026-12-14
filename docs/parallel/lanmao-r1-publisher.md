@@ -64,3 +64,12 @@ Python 3.12 的 11 项临时样本测试通过，退出 0，无失败或跳过�
 - README 的学习完成数仍来自 Issue 打卡，不会因发布自动变为已学习。
 - 若 Issue 已创建但进度提交或推送失败，重跑会先分页复用唯一 Issue。匹配歧义或回执不明时需人工核对后再运行。
 - 后续课程仍需补写。基线状态记录到 Day 06，但本窗口故意不添加课程内容，Day 07 在此分支保持缺稿。
+
+## 最终摘要
+
+- 固定基线 `75f0874ad6a22272bff1ab5e33d796f63030c392`。实现阶段提交为 `906557b31365c1ce14d898b7fe4b2faa27b7ee2f`、`602d4c51e355c7cffcf3084d90f8074e92d03044`、`032c4b07cd3fa17ab407a67d09f4570e46b1000b`、`3c4b19ba69329e7e931cf23a7022d1529a54882c`、`c50f1e01d13faa4d89045ef0739a53fd59624bc0`。
+- 最后一次测试候选提交：`c50f1e01d13faa4d89045ef0739a53fd59624bc0`。Python 3.12 与 Python 3.9 两轮各 35 项通过，退出 0。工作流 YAML 和所有运行块 Bash 语法检查通过。生产状态文件保持原样。
+- 正常发布模拟、跨日、手动跳课、重复 Issue、关闭 Issue、分页、回执丢失、状态写入中断、丢弃提交后的恢复、保留较新进度、同日自动重跑均有覆盖。异常或歧义先停止，未观察到重复创建。
+- 要求的验收命令为 `python3 -B -m unittest discover -s tests -p 'test_publish*.py' -v`。需确保 Python 3.12 在 PATH；本机系统 Python 3.9 亦通过同一测试。`ruby -ryaml -e 'YAML.safe_load(File.read(".github/workflows/daily-algorithm.yml"))'` 验证 YAML。生产工作树预览使用 `python3 -B scripts/publish_daily.py --day N --dry-run`，Day 01–05 成功，缺稿 Day 07 预期退出 1。
+- 回退可在任务分支撤销上述窗口 B 提交，或选择固定基线。此工作树未合并、推送或发布。
+- 未解决事项是在首次启用前只读核对线上 Issue 作者、编号标题和标签及最新进度。本轮刻意没有连远端核实。Day 07 课程由窗口 A 独立处理，本分支保留基线缺稿。未来需要补写后再做整合验收。
