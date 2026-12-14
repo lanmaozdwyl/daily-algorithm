@@ -1,54 +1,250 @@
 #!/usr/bin/env python3
-"""Publish the next daily algorithm lesson as a GitHub Issue and update README progress."""
+"""Check one lesson, publish it once and project publication history into README."""
 
 from __future__ import annotations
 
 import argparse
+import ast
 import datetime as dt
 import json
 import os
-import pathlib
+import re
 import sys
+import tempfile
 import urllib.error
 import urllib.request
+from pathlib import Path
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-CURRICULUM_PATH = ROOT / "curriculum.json"
-STATE_PATH = ROOT / "state.json"
-README_PATH = ROOT / "README.md"
-
+ROOT = Path(__file__).resolve().parent.parent
+BEIJING = dt.timezone(dt.timedelta(hours=8))
 PROGRESS_START = "<!-- PROGRESS_START -->"
 PROGRESS_END = "<!-- PROGRESS_END -->"
+FOOTER = """
 
-
-def load_json(path: pathlib.Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def save_json(path: pathlib.Path, data: dict) -> None:
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-
-def build_fallback_lesson(item: dict) -> str:
-    day = item["day"]
-    title = item["title"]
-    category = item["category"]
-    summary = item["summary"]
-    return f"""# Day {day:02d}：{title}
-
-> 分类：`{category}` · 预计学习时间：20 分钟
-
-## 今日目标
-
-{summary}
-
-## 建议学习步骤
-
-1. **理解核心概念**：搞清楚这个算法/数据结构解决什么问题，它的核心思想是什么。
-2. **手写 Python 实现**：不看答案，自己写一遍基础模板并跑通测试用例。
-3. **分析复杂度**：写出时间复杂度与空间复杂度，并思考有没有边界情况。
-4. **打卡复盘**：学完后在本 Issue 下方留言写下你的收获，并关闭 Issue 完成今日打卡！
+---
+### 今日打卡
+- [ ] 看完概念与代码示例
+- [ ] 亲手运行或默写一遍代码
+- [ ] 在下方评论区写下今天的一句话总结，并关闭本 Issue 完成打卡
 """
+
+
+def beijing_today() -> str:
+    return dt.datetime.now(BEIJING).date().isoformat()
+
+
+def load_json(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise ValueError(f"{path.name} 格式错误：{exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"{path.name} 应为 JSON 对象")
+    return data
+
+
+def course_index(curriculum: dict) -> dict[int, dict]:
+    days = curriculum.get("days")
+    if not isinstance(days, list) or not days:
+        raise ValueError("curriculum.json 缺少课程列表")
+    courses = {}
+    for item in days:
+        day = item.get("day") if isinstance(item, dict) else None
+        if type(day) is not int or day <= 0 or day in courses:
+            raise ValueError(f"curriculum.json 课程编号无效或重复：{day}")
+        for key in ("title", "category"):
+            if not isinstance(item.get(key), str) or not item[key].strip():
+                raise ValueError(f"Day {day:02d} 缺少 {key}")
+        courses[day] = item
+    return dict(sorted(courses.items()))
+
+
+def validate_state(state: dict, courses: dict, today: str) -> dict[int, dict]:
+    records = state.get("published")
+    if not isinstance(records, list):
+        raise ValueError("state.json 缺少 published 数组")
+    published = {}
+    numbers = set()
+    for record in records:
+        if not isinstance(record, dict):
+            raise ValueError("state.json 发布记录格式错误")
+        day, number = record.get("day"), record.get("issue_number")
+        if type(day) is not int or day not in courses or day in published:
+            raise ValueError(f"state.json 课程编号无效或重复：{day}")
+        if type(number) is not int or number <= 0 or number in numbers:
+            raise ValueError(f"state.json Issue 编号无效或重复：{number}")
+        url, date = record.get("issue_url"), record.get("date")
+        if not isinstance(url, str) or not re.fullmatch(
+            rf"https://github\.com/[\w.-]+/[\w.-]+/issues/{number}", url
+        ):
+            raise ValueError(f"state.json Day {day:02d} 的 Issue 链接与编号不符")
+        if (not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date)
+                or date > today):
+            raise ValueError(f"state.json Day {day:02d} 的北京时间日期无效")
+        try:
+            dt.date.fromisoformat(date)
+        except ValueError as exc:
+            raise ValueError(f"state.json Day {day:02d} 的日期无效") from exc
+        published[day] = record
+        numbers.add(number)
+
+    highest = max(published, default=0)
+    last = state.get("last_published_day", highest)
+    if type(last) is not int or last != highest:
+        raise ValueError("state.json 的 last_published_day 与 published 矛盾，请核对")
+    return published
+
+
+def select_day(courses: dict, published: dict, requested: int | None) -> int | None:
+    if requested is not None:
+        if requested not in courses:
+            raise ValueError(f"课程表中没有 Day {requested}")
+        return requested
+    return min(courses.keys() - published.keys(), default=None)
+
+
+def lesson_path(root: Path, item: dict) -> Path | None:
+    """Unwritten lessons should have plain titles in the table."""
+    name = item.get("file")
+    if not isinstance(name, str) or not name.startswith("lessons/") or "\\" in name:
+        return None
+    path = root / name
+    if path.suffix != ".md" or ".." in path.parts or "\0" in name:
+        return None
+    try:
+        if path.resolve() == path and path.is_file():
+            return path
+    except (OSError, RuntimeError):
+        return None
+    return None
+
+
+def check_python(source: str, label: str) -> None:
+    try:
+        tree = ast.parse(source)
+        compile(tree, label, "exec", dont_inherit=True)  # Compile only. Never execute a lesson.
+    except SyntaxError as exc:
+        raise ValueError(f"{label} Python 示例语法错误（块内第 {exc.lineno} 行）：{exc.msg}") from exc
+    if all(isinstance(node, ast.Pass) or
+           (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))
+           for node in tree.body):
+        raise ValueError(f"{label} Python 示例为空或仅有占位内容")
+
+
+def validate_lesson(body: str, day: int) -> None:
+    label = f"Day {day:02d}"
+    if not body:
+        raise ValueError(f"{label} 正文为空")
+    heading, _, text = body.partition("\n")
+    title = re.fullmatch(r"#\s+Day\s+(\d+)(?:[：:—–-]|\s)+\s*\S.*", heading, re.I)
+    if not title or int(title[1]) != day:
+        raise ValueError(f"{label} 缺少对应的 Day 标题或编号不符")
+    if "搞清楚这个算法/数据结构解决什么问题" in text or "不看答案，自己写一遍基础模板" in text:
+        raise ValueError(f"{label} 仍是通用占位模板")
+    if "### 今日打卡" in text or "<!-- daily-algorithm:" in text:
+        raise ValueError(f"{label} 的打卡清单和课程标记由发布程序统一追加")
+
+    # Check every Python fence. Code and comments cannot serve as prose or exercises.
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    prose = []
+    block = None
+    has_python = False
+    for line in text.splitlines():
+        if block is None:
+            if line.strip().startswith("```"):
+                language = line.strip()[3:].strip().lower()
+                block = []
+            elif not line.lstrip().startswith(">"):
+                prose.append(line)
+        elif line.strip() == "```":
+            if language == "python":
+                check_python("\n".join(block), label)
+                has_python = True
+            block = None
+        else:
+            block.append(line)
+    if block is not None or not has_python:
+        raise ValueError(f"{label} 需要完整的 Python 围栏代码块")
+
+    text = "\n".join(prose)
+    exercise = re.search(r"^#{2,6}[ \t]+[^\n]*(?:练习|思考)[^\n]*$", text, re.M)
+    if not exercise or not re.search(r"^(?!#).*\w", text[exercise.end():], re.M):
+        raise ValueError(f"{label} 缺少练习或思考题正文")
+    explanation = re.sub(r"^#.*$", "", text[:exercise.start()], flags=re.M)
+    if len(re.findall(r"\w", explanation)) < 12:
+        raise ValueError(f"{label} 需要具体概念讲解及例子")
+
+
+def read_lesson(root: Path, item: dict) -> str:
+    path = lesson_path(root, item)
+    if not path:
+        raise ValueError(f"Day {item['day']:02d} 缺稿或课程路径无效：{item.get('file')}")
+    body = path.read_text(encoding="utf-8-sig").strip()
+    validate_lesson(body, item["day"])
+    return body
+
+
+def render_issue(item: dict, body: str) -> dict:
+    return {
+        "title": f"[Day {item['day']:02d}] {item['title']}",
+        "labels": ["daily-algorithm", item["category"]],
+        "body": body + FOOTER,
+    }
+
+
+def read_progress(path: Path) -> tuple[str, str]:
+    content = path.read_bytes().decode("utf-8")
+    if (content.count(PROGRESS_START) != 1 or content.count(PROGRESS_END) != 1
+            or content.index(PROGRESS_START) >= content.index(PROGRESS_END)):
+        raise ValueError("README.md 需要唯一且顺序正确的 PROGRESS_START / PROGRESS_END 标记")
+    before, rest = content.split(PROGRESS_START)
+    _, after = rest.split(PROGRESS_END)
+    return before, after
+
+
+def render_progress_table(root: Path, courses: dict, published: dict) -> str:
+    lines = [
+        f"已发布 **{len(published)} / {len(courses)}** 课。学习完成情况请查看各期 Issue 的打卡记录。",
+        "",
+        "| 天数 | 分类 | 主题 | 发布状态（北京时间） | Issue |",
+        "| :---: | :---: | :--- | :---: | :---: |",
+    ]
+    for day, item in courses.items():
+        title = item["title"]
+        if lesson_path(root, item):
+            title = f"[{title}]({item['file']})"
+        status, issue = "待发布", "-"
+        if entry := published.get(day):
+            status = f"已发布 {entry['date']}"
+            issue = f"[#{entry['issue_number']}]({entry['issue_url']})"
+        lines.append(f"| Day {day:02d} | {item['category']} | {title} | {status} | {issue} |")
+    return "\n".join(lines)
+
+
+def replace_file(path: Path, content: str) -> None:
+    # Replace each file atomically so an interruption cannot truncate the history.
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        tmp = Path(stream.name)
+        try:
+            stream.write(content.encode("utf-8"))
+            stream.close()
+            tmp.chmod(path.stat().st_mode)
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def save_progress(root: Path, courses: dict, state: dict, published: dict,
+                  progress: tuple[str, str]) -> None:
+    current = {**state, "last_published_day": max(published),
+               "published": [published[day] for day in sorted(published)]}
+    data = json.dumps(current, ensure_ascii=False, indent=2) + "\n"
+    before, after = progress
+    table = render_progress_table(root, courses, published)
+    readme = f"{before}{PROGRESS_START}\n{table}\n{PROGRESS_END}{after}"
+    # Save the source of truth last. A failed second replace will still trigger reconciliation.
+    replace_file(root / "README.md", readme)
+    replace_file(root / "state.json", data)
 
 
 def github_request(method: str, url: str, token: str, payload: dict | None = None) -> dict:
@@ -93,115 +289,55 @@ def create_issue(repo: str, token: str, title: str, body: str, labels: list[str]
     )
 
 
-def render_progress_table(curriculum: dict, state: dict) -> str:
-    published_map = {entry["day"]: entry for entry in state.get("published", [])}
-    total = len(curriculum["days"])
-    done = len(published_map)
-
-    lines = [
-        f"当前进度：**{done} / {total}** 天",
-        "",
-        "| 天数 | 分类 | 主题 | 状态 | Issue |",
-        "| :---: | :---: | :--- | :---: | :---: |",
-    ]
-    for item in curriculum["days"]:
-        day = item["day"]
-        entry = published_map.get(day)
-        lesson_path = ROOT / item["file"]
-        title_cell = (
-            f"[{item['title']}]({item['file']})" if lesson_path.exists() else item["title"]
-        )
-        if entry:
-            status = f"✅ {entry['date']}"
-            issue_cell = (
-                f"[#{entry['issue_number']}]({entry['issue_url']})"
-                if entry.get("issue_url")
-                else "-"
-            )
-        else:
-            status = "⬜ 待学习"
-            issue_cell = "-"
-        lines.append(f"| Day {day:02d} | {item['category']} | {title_cell} | {status} | {issue_cell} |")
-
-    return "\n".join(lines)
-
-
-def update_readme(curriculum: dict, state: dict) -> None:
-    if not README_PATH.exists():
+def run(root: Path, requested: int | None, dry_run: bool) -> None:
+    today = beijing_today()
+    courses = course_index(load_json(root / "curriculum.json"))
+    state = load_json(root / "state.json")
+    published = validate_state(state, courses, today)
+    progress = read_progress(root / "README.md")
+    day = select_day(courses, published, requested)
+    if day is None:
+        print(f"全部 {len(courses)} 课已发布。")
         return
-    content = README_PATH.read_text(encoding="utf-8")
-    if PROGRESS_START not in content or PROGRESS_END not in content:
+    if not dry_run:
+        if day in published:
+            print(f"Day {day:02d} 已发布 #{published[day]['issue_number']}，跳过。")
+            return
+        if requested is None and any(p["date"] == today for p in published.values()):
+            print(f"北京时间 {today} 已有发布，跳过自动推进。")
+            return
+
+    item = courses[day]
+    payload = render_issue(item, read_lesson(root, item))
+    if dry_run:
+        print(f"[DRY RUN] Title: {payload['title']}")
+        print(f"[DRY RUN] Labels: {payload['labels']}")
+        print(payload["body"])
         return
-    before = content.split(PROGRESS_START)[0]
-    after = content.split(PROGRESS_END)[1]
-    table = render_progress_table(curriculum, state)
-    updated = f"{before}{PROGRESS_START}\n{table}\n{PROGRESS_END}{after}"
-    README_PATH.write_text(updated, encoding="utf-8")
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Publish daily algorithm lesson")
-    parser.add_argument("--day", type=int, default=None, help="Publish a specific day number")
-    parser.add_argument("--dry-run", action="store_true", help="Preview without calling GitHub API")
-    args = parser.parse_args()
-
-    curriculum = load_json(CURRICULUM_PATH)
-    state = load_json(STATE_PATH)
-
-    next_day = args.day if args.day is not None else state.get("last_published_day", 0) + 1
-    day_map = {item["day"]: item for item in curriculum["days"]}
-
-    if next_day not in day_map:
-        print(f"All {len(curriculum['days'])} days have been published (requested day {next_day}).")
-        return 0
-
-    item = day_map[next_day]
-    lesson_path = ROOT / item["file"]
-    body = lesson_path.read_text(encoding="utf-8") if lesson_path.exists() else build_fallback_lesson(item)
-
-    footer = (
-        "\n\n---\n"
-        "### 今日打卡\n"
-        "- [ ] 看完概念与代码示例\n"
-        "- [ ] 亲手运行或默写一遍代码\n"
-        "- [ ] 在下方评论区写下今天的一句话总结，并关闭本 Issue 完成打卡\n"
-    )
-    issue_title = f"[Day {next_day:02d}] {item['title']}"
-    issue_body = body.strip() + footer
-    labels = ["daily-algorithm", item["category"]]
-
-    if args.dry_run:
-        print(f"[DRY RUN] Title: {issue_title}")
-        print(f"[DRY RUN] Labels: {labels}")
-        print(f"[DRY RUN] Body length: {len(issue_body)} chars")
-        return 0
 
     token = os.environ.get("GITHUB_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
     if not token or not repo:
-        print("Error: GITHUB_TOKEN and GITHUB_REPOSITORY must be set.", file=sys.stderr)
+        raise ValueError("需要 GITHUB_TOKEN 和 GITHUB_REPOSITORY")
+    issue = create_issue(repo, token, **payload)
+    published[day] = {
+        "day": day, "date": today,
+        "issue_number": issue["number"], "issue_url": issue["html_url"],
+    }
+    save_progress(root, courses, state, published, progress)
+    print(f"已发布 Day {day:02d}：{issue['html_url']}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="发布每日算法课，默认按北京时间每天补最早一课")
+    parser.add_argument("--day", type=int, help="单独发布指定课，已发则跳过")
+    parser.add_argument("--dry-run", action="store_true", help="仅离线检查并预览，包括已发课程")
+    args = parser.parse_args(argv)
+    try:
+        run(ROOT, args.day, args.dry_run)
+    except (ValueError, OSError, RuntimeError) as exc:
+        print(f"错误：{exc}", file=sys.stderr)
         return 1
-
-    issue = create_issue(repo, token, issue_title, issue_body, labels)
-    beijing_tz = dt.timezone(dt.timedelta(hours=8))
-    today_str = dt.datetime.now(beijing_tz).strftime("%Y-%m-%d")
-
-    state["last_published_day"] = max(state.get("last_published_day", 0), next_day)
-    state.setdefault("published", [])
-    state["published"] = [p for p in state["published"] if p["day"] != next_day]
-    state["published"].append(
-        {
-            "day": next_day,
-            "date": today_str,
-            "issue_number": issue["number"],
-            "issue_url": issue["html_url"],
-        }
-    )
-    state["published"].sort(key=lambda x: x["day"])
-
-    save_json(STATE_PATH, state)
-    update_readme(curriculum, state)
-    print(f"Published Day {next_day:02d}: {issue['html_url']}")
     return 0
 
 
