@@ -13,6 +13,8 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
+from http.client import HTTPException
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -184,11 +186,15 @@ def read_lesson(root: Path, item: dict) -> str:
     return body
 
 
+def issue_marker(day: int) -> str:
+    return f"<!-- daily-algorithm:day={day} -->"
+
+
 def render_issue(item: dict, body: str) -> dict:
     return {
         "title": f"[Day {item['day']:02d}] {item['title']}",
         "labels": ["daily-algorithm", item["category"]],
-        "body": body + FOOTER,
+        "body": issue_marker(item["day"]) + "\n\n" + body + FOOTER,
     }
 
 
@@ -247,7 +253,7 @@ def save_progress(root: Path, courses: dict, state: dict, published: dict,
     replace_file(root / "state.json", data)
 
 
-def github_request(method: str, url: str, token: str, payload: dict | None = None) -> dict:
+def github_request(method: str, url: str, token: str, payload: dict | None = None) -> dict | list:
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
@@ -258,35 +264,151 @@ def github_request(method: str, url: str, token: str, payload: dict | None = Non
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
-
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.load(resp)
+
+
+def ensure_label(repo: str, token: str, name: str) -> None:
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        github_request("POST", f"https://api.github.com/repos/{repo}/labels", token,
+                       {"name": name, "color": "0e8a16"})
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"GitHub API {method} {url} failed ({exc.code}): {body}") from exc
+        if exc.code == 422:
+            response = json.load(exc)
+            errors = response.get("errors") if isinstance(response, dict) else None
+            if isinstance(errors, list) and any(
+                isinstance(err, dict) and err.get("code") == "already_exists" for err in errors
+            ):
+                return
+        raise
 
 
-def ensure_label(repo: str, token: str, name: str, color: str = "0e8a16") -> None:
-    url = f"https://api.github.com/repos/{repo}/labels"
-    try:
-        github_request("POST", url, token, {"name": name, "color": color})
-    except RuntimeError as exc:
-        if "(422)" not in str(exc):
-            raise
+def list_issues(repo: str, token: str) -> Iterator[dict]:
+    # Use the full repository list, not a search index or an open-only label filter.
+    url = f"https://api.github.com/repos/{repo}/issues?state=all&sort=created&direction=asc"
+    page = 1
+    seen = set()
+    while True:
+        batch = github_request("GET", f"{url}&per_page=100&page={page}", token)
+        if not isinstance(batch, list) or len(batch) > 100:
+            raise ValueError("Issue 列表格式错误")
+        for issue in batch:
+            number = issue.get("number") if isinstance(issue, dict) else None
+            if type(number) is not int or number <= 0 or number in seen:
+                raise ValueError("Issue 分页结果无效或重复")
+            seen.add(number)
+            if "pull_request" not in issue:
+                yield issue
+        if len(batch) < 100:
+            return
+        page += 1
 
 
-def create_issue(repo: str, token: str, title: str, body: str, labels: list[str]) -> dict:
-    for label in labels:
+def issue_day(issue: dict) -> int | None:
+    """Identify new issues by marker, old ones by the workflow's title, author and label."""
+    title, body = issue.get("title"), issue.get("body") or ""
+    if not isinstance(title, str) or not isinstance(body, str):
+        raise ValueError("Issue 标题或正文格式错误")
+    prefix = re.match(r"^\[Day (\d+)\](?:\s|$)", title)
+    markers = re.findall(r"<!-- daily-algorithm:day=(\d+) -->", body)
+    author = issue.get("user")
+    login = author.get("login") if isinstance(author, dict) else None
+    number = issue.get("number", "?")
+    if "<!-- daily-algorithm:" in body:
+        if (body.count("<!-- daily-algorithm:") != 1 or len(markers) != 1
+                or login != "github-actions[bot]"
+                or (prefix and int(prefix[1]) != int(markers[0]))):
+            raise ValueError(f"Issue #{number} 的课程标记或作者有歧义")
+        return int(markers[0])
+    if prefix and not login:
+        raise ValueError(f"Issue #{number} 缺少作者信息")
+    if login != "github-actions[bot]" or not prefix:
+        return None
+    labels = issue.get("labels")
+    if not isinstance(labels, list) or not any(
+        isinstance(label, dict) and label.get("name") == "daily-algorithm" for label in labels
+    ):
+        raise ValueError(f"机器人 Issue #{issue['number']} 缺少课程标签")
+    return int(prefix[1])
+
+
+def issue_record(repo: str, day: int, issue: dict) -> dict:
+    number, url = issue.get("number"), issue.get("html_url")
+    if (type(number) is not int or number <= 0 or "pull_request" in issue
+            or url != f"https://github.com/{repo}/issues/{number}"):
+        raise ValueError(f"Day {day:02d} 的 Issue 编号或链接无效")
+    created = issue.get("created_at")
+    if not isinstance(created, str):
+        raise ValueError(f"Issue #{number} 缺少创建时间")
+    timestamp = dt.datetime.fromisoformat(created)
+    if timestamp.tzinfo is None:
+        raise ValueError(f"Issue #{number} 的创建时间缺少时区")
+    date = timestamp.astimezone(BEIJING).date().isoformat()
+    if date > beijing_today():
+        raise ValueError(f"Issue #{number} 的创建时间晚于今天")
+    return {"day": day, "date": date, "issue_number": number, "issue_url": url}
+
+
+def recover_history(repo: str, token: str, courses: dict, published: dict) -> dict[int, dict]:
+    """Build a complete candidate snapshot before allowing any local or remote write."""
+    remote = {}
+    for issue in list_issues(repo, token):
+        day = issue_day(issue)
+        if day is None:
+            continue
+        if day not in courses:
+            raise ValueError(f"Issue #{issue['number']} 的 Day {day} 不在课程表中")
+        if day in remote:
+            raise ValueError(
+                f"Day {day:02d} 匹配多个 Issue：#{remote[day]['issue_number']} 和 #{issue['number']}"
+            )
+        remote[day] = issue_record(repo, day, issue)
+    for day, entry in published.items():
+        found = remote.get(day)
+        if not found or any(entry[k] != value for k, value in found.items()):
+            raise ValueError(f"Day {day:02d} 的历史记录与仓库 Issue 不一致")
+    return {day: entry for day, entry in remote.items() if day not in published}
+
+
+def create_issue(repo: str, token: str, day: int, payload: dict) -> dict:
+    for label in payload["labels"]:
         ensure_label(repo, token, label)
-    url = f"https://api.github.com/repos/{repo}/issues"
-    return github_request(
-        "POST",
-        url,
-        token,
-        {"title": title, "body": body, "labels": labels},
-    )
+    try:
+        issue = github_request("POST", f"https://api.github.com/repos/{repo}/issues", token, payload)
+        if (not isinstance(issue, dict) or issue_day(issue) != day
+                or issue_marker(day) not in (issue.get("body") or "")):
+            raise ValueError("回执缺少对应课程标识")
+        return issue_record(repo, day, issue)
+    except (OSError, ValueError, RuntimeError, HTTPException) as exc:
+        raise RuntimeError(
+            f"Day {day:02d} Issue 创建回执不明，请先核对仓库中已开和已关的 Issue，勿直接重发：{exc}"
+        ) from exc
+
+
+def publish(repo: str, token: str, day: int, payload: dict, automatic: bool,
+            courses: dict, published: dict) -> dict[int, dict]:
+    try:
+        recovered = recover_history(repo, token, courses, published)
+    except (OSError, ValueError, RuntimeError, HTTPException) as exc:
+        raise RuntimeError(f"Issue 查询或比对失败，请人工核对：{exc}") from exc
+
+    for entry in recovered.values():
+        print(f"找到 Day {entry['day']:02d} 已有 Issue #{entry['issue_number']}，复用原记录。")
+    if day in recovered:
+        return recovered
+    # The last push might have failed after a different, manually selected day.
+    today = beijing_today()
+    if automatic and any(entry["date"] == today for entry in recovered.values()):
+        print(f"北京时间 {today} 已有发布，只恢复进度。")
+        return recovered
+
+    entry = create_issue(repo, token, day, payload)
+    if any(old["issue_number"] == entry["issue_number"]
+           for old in (*published.values(), *recovered.values())):
+        raise ValueError("创建回执中的 Issue 编号与历史重复，请人工核对")
+    print(f"已创建 Day {day:02d}：{entry['issue_url']}")
+    return {**recovered, day: entry}
 
 
 def run(root: Path, requested: int | None, dry_run: bool) -> None:
@@ -317,15 +439,13 @@ def run(root: Path, requested: int | None, dry_run: bool) -> None:
 
     token = os.environ.get("GITHUB_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
-    if not token or not repo:
-        raise ValueError("需要 GITHUB_TOKEN 和 GITHUB_REPOSITORY")
-    issue = create_issue(repo, token, **payload)
-    published[day] = {
-        "day": day, "date": today,
-        "issue_number": issue["number"], "issue_url": issue["html_url"],
-    }
-    save_progress(root, courses, state, published, progress)
-    print(f"已发布 Day {day:02d}：{issue['html_url']}")
+    if not token or not repo or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        raise ValueError("需要 GITHUB_TOKEN 和有效的 GITHUB_REPOSITORY")
+    changes = publish(repo, token, day, payload, requested is None, courses, published)
+    try:
+        save_progress(root, courses, state, {**published, **changes}, progress)
+    except OSError as exc:
+        raise RuntimeError(f"进度保存失败，请核对已有 Issue 后重跑恢复：{exc}") from exc
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -335,7 +455,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         run(ROOT, args.day, args.dry_run)
-    except (ValueError, OSError, RuntimeError) as exc:
+    except (ValueError, OSError, RuntimeError, HTTPException) as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return 1
     return 0
