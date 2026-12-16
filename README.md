@@ -13,7 +13,7 @@
 ## 学习进度表
 
 <!-- PROGRESS_START -->
-当前进度：**8 / 30** 天
+当前进度：**9 / 30** 天
 
 | 天数 | 分类 | 主题 | 状态 | Issue |
 | :---: | :---: | :--- | :---: | :---: |
@@ -25,7 +25,7 @@
 | Day 06 | 排序算法 | 基础排序：冒泡、选择与插入排序 | ✅ 2026-12-13 | [#6](https://github.com/lanmaozdwyl/daily-algorithm/issues/6) |
 | Day 07 | 排序算法 | 分治思想：归并排序与快速排序 | ✅ 2026-12-14 | [#7](https://github.com/lanmaozdwyl/daily-algorithm/issues/7) |
 | Day 08 | 线性结构 | 滑动窗口：高效处理连续子数组与子串 | ✅ 2026-12-16 | [#8](https://github.com/lanmaozdwyl/daily-algorithm/issues/8) |
-| Day 09 | 线性结构 | 前缀和与差分数组 | ⬜ 待学习 | - |
+| Day 09 | 线性结构 | 前缀和与差分数组 | ✅ 2026-12-16 | [#9](https://github.com/lanmaozdwyl/daily-algorithm/issues/9) |
 | Day 10 | 线性结构 | 链表基础与反转链表 | ⬜ 待学习 | - |
 | Day 11 | 数据结构 | 栈与队列：先进后出与先进先出 | ⬜ 待学习 | - |
 | Day 12 | 数据结构 | 单调栈：快速寻找下一个更大元素 | ⬜ 待学习 | - |
