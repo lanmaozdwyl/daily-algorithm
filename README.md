@@ -13,7 +13,7 @@
 ## 学习进度表
 
 <!-- PROGRESS_START -->
-当前进度：**13 / 30** 天
+当前进度：**14 / 30** 天
 
 | 天数 | 分类 | 主题 | 状态 | Issue |
 | :---: | :---: | :--- | :---: | :---: |
@@ -30,7 +30,7 @@
 | Day 11 | 数据结构 | 栈与队列：先进后出与先进先出 | ✅ 2026-12-18 | [#11](https://github.com/lanmaozdwyl/daily-algorithm/issues/11) |
 | Day 12 | 数据结构 | 单调栈：快速寻找下一个更大元素 | ✅ 2026-12-19 | [#12](https://github.com/lanmaozdwyl/daily-algorithm/issues/12) |
 | Day 13 | 核心思想 | 递归思维：把大问题拆成相同的小问题 | ✅ 2026-12-20 | [#13](https://github.com/lanmaozdwyl/daily-algorithm/issues/13) |
-| Day 14 | 树结构 | 二叉树与前中后序遍历 | ⬜ 待学习 | - |
+| Day 14 | 树结构 | 二叉树与前中后序遍历 | ✅ 2026-12-21 | [#14](https://github.com/lanmaozdwyl/daily-algorithm/issues/14) |
 | Day 15 | 搜索算法 | 广度优先搜索（BFS）与层序遍历 | ⬜ 待学习 | - |
 | Day 16 | 搜索算法 | 深度优先搜索（DFS） | ⬜ 待学习 | - |
 | Day 17 | 树结构 | 二叉搜索树（BST） | ⬜ 待学习 | - |
