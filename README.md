@@ -13,7 +13,7 @@
 ## 学习进度表
 
 <!-- PROGRESS_START -->
-当前进度：**18 / 30** 天
+当前进度：**19 / 30** 天
 
 | 天数 | 分类 | 主题 | 状态 | Issue |
 | :---: | :---: | :--- | :---: | :---: |
@@ -35,7 +35,7 @@
 | Day 16 | 搜索算法 | 深度优先搜索（DFS） | ✅ 2026-12-23 | [#16](https://github.com/lanmaozdwyl/daily-algorithm/issues/16) |
 | Day 17 | 树结构 | 二叉搜索树（BST） | ✅ 2026-12-24 | [#17](https://github.com/lanmaozdwyl/daily-algorithm/issues/17) |
 | Day 18 | 数据结构 | 堆与优先队列（Top K 问题） | ✅ 2026-12-25 | [#18](https://github.com/lanmaozdwyl/daily-algorithm/issues/18) |
-| Day 19 | 核心思想 | 回溯算法（上）：排列、组合与子集 | ⬜ 待学习 | - |
+| Day 19 | 核心思想 | 回溯算法（上）：排列、组合与子集 | ✅ 2026-12-26 | [#19](https://github.com/lanmaozdwyl/daily-algorithm/issues/19) |
 | Day 20 | 核心思想 | 回溯算法（下）：剪枝优化与 N 皇后 | ⬜ 待学习 | - |
 | Day 21 | 核心思想 | 贪心算法：每一步都选当前最优 | ⬜ 待学习 | - |
 | Day 22 | 动态规划 | 动态规划入门：从爬楼梯到状态转移方程 | ⬜ 待学习 | - |
