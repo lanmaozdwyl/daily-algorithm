@@ -14,11 +14,11 @@ LESSONS = Path(__file__).resolve().parents[1] / "lessons"
 EXAMPLES = {
     10: (
         "day-10-linked-list.md",
-        "16c6b110dcf095109bdd5256b10da30bdc43b5d8eee26d1edec0fc6e8cfd2e6e",
+        "271c8511b1ebeeb38b3d55011399847f20a931f8f9bd79b746fdb01ede48a000",
     ),
     11: (
         "day-11-stack-and-queue.md",
-        "3dd3a7567c5654f9d05d4ab2fec1a202222ae40af5c82b96754a24b3c0da8871",
+        "7bc93d3bf252e91b6d00711a57d29cb253c1ebf26349cd6ed09bf0419db588cd",
     ),
 }
 

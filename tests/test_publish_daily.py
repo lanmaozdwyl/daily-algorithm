@@ -195,8 +195,37 @@ class LocalChecks(PublisherCase):
         self.clock.return_value = "2026-01-10"
         self.write_state([record(i) for i in range(1, 10)])
         self.assertIn("全部 9 课已发布", self.offline())
+        self.assertIn("全部 9 课已发布", self.offline("--dry-run"))
+        self.assertIn("已发布 #19", self.offline("--day", "9"))
         for day in ("-1", "0", "10"):
             self.assertIn("课程表中没有", self.offline("--day", day, expected=1))
+
+    def test_sync_readme_updates_table_without_touching_state_or_network(self):
+        state_path = self.root / "state.json"
+        before_state = state_path.read_bytes()
+        with patch.dict(os.environ, clear=True):
+            output = self.invoke("--sync-readme")
+        self.api.assert_not_called()
+        self.assertIn("6 / 9", output)
+        self.assertEqual(state_path.read_bytes(), before_state)
+        text = self.readme.read_text(encoding="utf-8")
+        self.assertIn("已发布 **6 / 9**", text)
+        self.assertIn("[样本 7](lessons/7.md)", text)
+        self.assertIn("[#16](https://github.com/example/course/issues/16)", text)
+        self.assertIn("--sync-readme 不能与", self.offline("--sync-readme", "--dry-run", expected=1))
+        self.assertIn("--sync-readme 不能与", self.offline("--sync-readme", "--day", "7", expected=1))
+
+    def test_symlinked_root_is_allowed_while_lesson_symlink_is_rejected(self):
+        with tempfile.TemporaryDirectory(prefix="lanmao-sym-") as symdir:
+            link_root = Path(symdir) / "repo-link"
+            link_root.symlink_to(self.root, target_is_directory=True)
+            resolved = publisher.lesson_path(link_root, self.days[6])
+            self.assertIsNotNone(resolved)
+            self.assertEqual(resolved, self.lesson.resolve())
+            inner_link = self.root / "lessons/inner-link.md"
+            inner_link.symlink_to(self.lesson)
+            bad_item = dict(self.days[6], file="lessons/inner-link.md")
+            self.assertIsNone(publisher.lesson_path(link_root, bad_item))
 
     def test_history_with_gaps_and_unsorted_index(self):
         self.clock.return_value = "2026-01-10"
@@ -490,10 +519,41 @@ class IssueChecks(PublisherCase):
         before = self.snapshot()
         marker = "<!-- daily-algorithm:day=7 -->"
         for marked in (
-            dict(old_issue(7), user={"login": "someone"}, body=marker),
             dict(old_issue(7), body=marker + marker),
             dict(old_issue(7), body="<!-- daily-algorithm:day=wrong -->"),
+            dict(old_issue(7), user=None, body=marker),
         ):
             self.api.side_effect = [self.issues + [marked]]
-            self.assertIn("歧义", self.invoke(expected=1))
+            self.assertIn("歧义" if marked["user"] else "缺少作者", self.invoke(expected=1))
             self.assert_read_only(before)
+
+    def test_untrusted_issue_with_marker_is_ignored(self):
+        marker = "<!-- daily-algorithm:day=7 -->"
+        self.issues.append(dict(old_issue(7, 301), user={"login": "stranger"}, body=marker))
+        self.issues.append(dict(
+            old_issue(7, 302),
+            user={"login": "another-user"},
+            body="<!-- daily-algorithm:day=broken -->" + marker,
+        ))
+        self.assertIn("已创建 Day 07", self.invoke())
+        self.assertEqual(len(self.created), 1)
+
+    def test_repo_owner_issue_is_trusted_only_when_marked_or_labeled(self):
+        marker = "<!-- daily-algorithm:day=7 -->"
+        self.issues.append(dict(
+            old_issue(7, 303),
+            title="普通讨论帖",
+            labels=[],
+            user={"login": "example"},
+            body="没有课程标记的讨论",
+        ))
+        owner_course = dict(
+            old_issue(7, 304),
+            user={"login": "example"},
+            body=marker,
+            created_at="2026-01-07T00:00:00Z",
+        )
+        self.issues.append(owner_course)
+        self.assertIn("复用", self.invoke())
+        self.assertFalse(self.created)
+        self.assertEqual(self.state()["published"][-1]["issue_number"], 304)

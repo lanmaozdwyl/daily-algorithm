@@ -41,6 +41,9 @@
 `Node(7, two)` 新建一个编号为 7、下一项为 `two` 的节点。`Node | None` 表示可以传节点或空值。定义 `Node` 类时，类名还不能直接使用，所以构造方法里给这段类型标注加了引号。
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     def __init__(self, value: int, next_node: "Node | None" = None):
         self.value = value

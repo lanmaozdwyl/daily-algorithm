@@ -105,14 +105,16 @@ def select_day(courses: dict, published: dict, requested: int | None) -> int | N
 def lesson_path(root: Path, item: dict) -> Path | None:
     """Unwritten lessons should have plain titles in the table."""
     name = item.get("file")
-    if not isinstance(name, str) or not name.startswith("lessons/") or "\\" in name:
+    if not isinstance(name, str) or not name.startswith("lessons/") or "\\" in name or "\0" in name:
         return None
-    path = root / name
-    if path.suffix != ".md" or ".." in path.parts or "\0" in name:
+    rel = Path(name)
+    if rel.is_absolute() or rel.suffix != ".md" or ".." in rel.parts:
         return None
     try:
-        if path.resolve() == path and path.is_file():
-            return path
+        resolved_root = root.resolve()
+        expected = resolved_root / rel
+        if expected.resolve() == expected and expected.is_file():
+            return expected
     except (OSError, RuntimeError):
         return None
     return None
@@ -242,16 +244,20 @@ def replace_file(path: Path, content: str) -> None:
             tmp.unlink(missing_ok=True)
 
 
-def save_progress(root: Path, courses: dict, state: dict, published: dict,
-                  progress: tuple[str, str]) -> None:
-    current = {**state, "last_published_day": max(published),
-               "published": [published[day] for day in sorted(published)]}
-    data = json.dumps(current, ensure_ascii=False, indent=2) + "\n"
+def sync_readme(root: Path, courses: dict, published: dict, progress: tuple[str, str]) -> None:
     before, after = progress
     table = render_progress_table(root, courses, published)
     readme = f"{before}{PROGRESS_START}\n{table}\n{PROGRESS_END}{after}"
-    # Save the source of truth last. A failed second replace will still trigger reconciliation.
     replace_file(root / "README.md", readme)
+
+
+def save_progress(root: Path, courses: dict, state: dict, published: dict,
+                  progress: tuple[str, str]) -> None:
+    current = {**state, "last_published_day": max(published, default=0),
+               "published": [published[day] for day in sorted(published)]}
+    data = json.dumps(current, ensure_ascii=False, indent=2) + "\n"
+    # Save the source of truth last. A failed second replace will still trigger reconciliation.
+    sync_readme(root, courses, published, progress)
     replace_file(root / "state.json", data)
 
 
@@ -309,33 +315,47 @@ def list_issues(repo: str, token: str) -> Iterator[dict]:
         page += 1
 
 
-def issue_day(issue: dict) -> int | None:
-    """Identify new issues by marker, old ones by the workflow's title, author and label."""
+def trusted_authors(repo: str | None = None) -> set[str]:
+    authors = {"github-actions[bot]"}
+    if isinstance(repo, str) and re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        authors.add(repo.split("/", 1)[0])
+    return authors
+
+
+def issue_day(issue: dict, trusted: set[str] | None = None) -> int | None:
+    """Identify official issues from trusted publishers; ignore unrelated third-party issues."""
     title, body = issue.get("title"), issue.get("body") or ""
     if not isinstance(title, str) or not isinstance(body, str):
         raise ValueError("Issue 标题或正文格式错误")
     prefix = re.match(r"^\[Day (\d+)\](?:\s|$)", title)
     markers = re.findall(r"<!-- daily-algorithm:day=(\d+) -->", body)
+    has_marker = "<!-- daily-algorithm:" in body
     author = issue.get("user")
     login = author.get("login") if isinstance(author, dict) else None
     number = issue.get("number", "?")
-    if "<!-- daily-algorithm:" in body:
+    if not login:
+        if prefix or has_marker:
+            raise ValueError(f"Issue #{number} 缺少作者信息")
+        return None
+    allowed = trusted_authors() if trusted is None else trusted
+    if login not in allowed:
+        return None
+    if has_marker:
         if (body.count("<!-- daily-algorithm:") != 1 or len(markers) != 1
-                or login != "github-actions[bot]"
                 or (prefix and int(prefix[1]) != int(markers[0]))):
             raise ValueError(f"Issue #{number} 的课程标记或作者有歧义")
         return int(markers[0])
-    if prefix and not login:
-        raise ValueError(f"Issue #{number} 缺少作者信息")
-    if login != "github-actions[bot]":
-        return None
     labels = issue.get("labels")
     tagged = isinstance(labels, list) and any(
         isinstance(label, dict) and label.get("name") == "daily-algorithm" for label in labels
     )
-    if tagged != bool(prefix):
-        raise ValueError(f"机器人 Issue #{number} 的编号标题和课程标签不一致")
-    return int(prefix[1]) if prefix else None
+    if login == "github-actions[bot]":
+        if tagged != bool(prefix):
+            raise ValueError(f"机器人 Issue #{number} 的编号标题和课程标签不一致")
+        return int(prefix[1]) if prefix else None
+    if tagged and prefix:
+        return int(prefix[1])
+    return None
 
 
 def issue_record(repo: str, day: int, issue: dict) -> dict:
@@ -358,9 +378,10 @@ def issue_record(repo: str, day: int, issue: dict) -> dict:
 
 def recover_history(repo: str, token: str, courses: dict, published: dict) -> dict[int, dict]:
     """Build a complete candidate snapshot before allowing any local or remote write."""
+    allowed = trusted_authors(repo)
     remote = {}
     for issue in list_issues(repo, token):
-        day = issue_day(issue)
+        day = issue_day(issue, allowed)
         if day is None:
             continue
         if day not in courses:
@@ -380,9 +401,10 @@ def recover_history(repo: str, token: str, courses: dict, published: dict) -> di
 def create_issue(repo: str, token: str, day: int, payload: dict) -> dict:
     for label in payload["labels"]:
         ensure_label(repo, token, label)
+    allowed = trusted_authors(repo)
     try:
         issue = github_request("POST", f"https://api.github.com/repos/{repo}/issues", token, payload)
-        if (not isinstance(issue, dict) or issue_day(issue) != day
+        if (not isinstance(issue, dict) or issue_day(issue, allowed) != day
                 or issue_marker(day) not in (issue.get("body") or "")):
             raise ValueError("回执缺少对应课程标识")
         return issue_record(repo, day, issue)
@@ -417,12 +439,18 @@ def publish(repo: str, token: str, day: int, payload: dict, automatic: bool,
     return {**recovered, day: entry}
 
 
-def run(root: Path, requested: int | None, dry_run: bool) -> None:
+def run(root: Path, requested: int | None, dry_run: bool, sync_readme_only: bool = False) -> None:
+    if sync_readme_only and (requested is not None or dry_run):
+        raise ValueError("--sync-readme 不能与 --day 或 --dry-run 同时使用")
     today = beijing_today()
     courses = course_index(load_json(root / "curriculum.json"))
     state = load_json(root / "state.json")
     published = validate_state(state, courses, today)
     progress = read_progress(root / "README.md")
+    if sync_readme_only:
+        sync_readme(root, courses, published, progress)
+        print(f"已同步 README 进度表（{len(published)} / {len(courses)} 课）。")
+        return
     day = select_day(courses, published, requested)
     if day is None:
         print(f"全部 {len(courses)} 课已发布。")
@@ -458,9 +486,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="发布每日算法课，默认按北京时间每天补最早一课")
     parser.add_argument("--day", type=int, help="单独发布指定课，已发则跳过")
     parser.add_argument("--dry-run", action="store_true", help="仅离线检查并预览，包括已发课程")
+    parser.add_argument("--sync-readme", action="store_true", help="仅根据当前 state.json 重建 README 进度表")
     args = parser.parse_args(argv)
     try:
-        run(ROOT, args.day, args.dry_run)
+        run(ROOT, args.day, args.dry_run, sync_readme_only=args.sync_readme)
     except (ValueError, OSError, RuntimeError, HTTPException) as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return 1

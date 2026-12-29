@@ -42,6 +42,9 @@
 将下面整段保存为 `day13.py`，执行 `python3 day13.py`。请传入非负整数阶数。可选的 `calls` 列表只用于课堂观察，每次比较时为两个函数各准备一份新的 `[0]`。
 
 ```python
+from __future__ import annotations
+
+
 def climb_stairs_recursive(steps: int, calls: list[int] | None = None) -> int:
     """用朴素递归计算走到 steps 阶的方法数。steps 必须非负。"""
     if steps < 0:

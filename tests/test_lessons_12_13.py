@@ -19,7 +19,7 @@ EXAMPLES = (
     ),
     (
         "day-13-recursion.md",
-        "0c5ab2d98d11c6cb26c5f4a3b1b7f9bd17b8a25fa31fa762008eb91e6c5582c7",
+        "b898242b4fa6823b71af643871d1a639d0fb38e7ffd5316fc1dfe6dae2bfb034",
         ("climb_stairs_recursive", "climb_stairs_memoized"),
     ),
 )

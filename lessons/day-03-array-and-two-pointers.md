@@ -26,6 +26,10 @@ def is_palindrome(s: str) -> bool:
         left += 1
         right -= 1
     return True
+
+
+if __name__ == "__main__":
+    print("回文:", is_palindrome("level"))
 ```
 - 时间复杂度：$O(n)$
 - 空间复杂度：$O(1)$
@@ -44,6 +48,10 @@ def two_sum_sorted(nums: list[int], target: int) -> list[int]:
         else:
             right -= 1  # 和太大，右指针左移减小
     return []
+
+
+if __name__ == "__main__":
+    print("两数之和:", two_sum_sorted([2, 7, 11, 15], 9))
 ```
 
 ### 例 3：有序数组原地去重（快慢指针）
@@ -60,8 +68,6 @@ def remove_duplicates(nums: list[int]) -> int:
 
 
 if __name__ == "__main__":
-    print("回文:", is_palindrome("level"))
-    print("两数之和:", two_sum_sorted([2, 7, 11, 15], 9))
     arr = [1, 1, 2, 2, 3, 4, 4]
     k = remove_duplicates(arr)
     print("去重后:", arr[:k])

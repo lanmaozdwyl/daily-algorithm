@@ -57,6 +57,8 @@
 `deque` 是标准库里的双端队列。`simulate_queue` 返回两个列表，依次是每次取件的结果和最后仍在排队的文件，原事件列表保持不变。
 
 ```python
+from __future__ import annotations
+
 from collections import deque
 
 

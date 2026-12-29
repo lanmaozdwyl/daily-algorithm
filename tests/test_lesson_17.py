@@ -5,7 +5,6 @@ import io
 import re
 import unittest
 from contextlib import redirect_stdout
-from itertools import pairwise
 from pathlib import Path
 
 
@@ -95,7 +94,7 @@ class Day17Tests(unittest.TestCase):
             nodes = list(inorder(root))
             keys = [node.value for node in nodes]
             with self.subTest(inorder=keys):
-                ordered = all(a < b for a, b in pairwise(keys))
+                ordered = all(a < b for a, b in zip(keys, keys[1:]))
                 self.assertIs(valid(root), ordered)
                 if ordered:
                     by_key = {node.value: node for node in nodes}
