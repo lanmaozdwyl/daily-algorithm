@@ -1,5 +1,5 @@
 {
-  "last_published_day": 21,
+  "last_published_day": 22,
   "published": [
     {
       "day": 1,
@@ -126,6 +126,12 @@
       "date": "2026-12-28",
       "issue_number": 21,
       "issue_url": "https://github.com/lanmaozdwyl/daily-algorithm/issues/21"
+    },
+    {
+      "day": 22,
+      "date": "2026-12-29",
+      "issue_number": 22,
+      "issue_url": "https://github.com/lanmaozdwyl/daily-algorithm/issues/22"
     }
   ]
 }

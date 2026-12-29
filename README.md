@@ -13,7 +13,7 @@
 ## 学习进度表
 
 <!-- PROGRESS_START -->
-当前进度：**21 / 30** 天
+当前进度：**22 / 30** 天
 
 | 天数 | 分类 | 主题 | 状态 | Issue |
 | :---: | :---: | :--- | :---: | :---: |
@@ -38,7 +38,7 @@
 | Day 19 | 核心思想 | 回溯算法（上）：排列、组合与子集 | ✅ 2026-12-26 | [#19](https://github.com/lanmaozdwyl/daily-algorithm/issues/19) |
 | Day 20 | 核心思想 | 回溯算法（下）：剪枝优化与 N 皇后 | ✅ 2026-12-27 | [#20](https://github.com/lanmaozdwyl/daily-algorithm/issues/20) |
 | Day 21 | 核心思想 | 贪心算法：每一步都选当前最优 | ✅ 2026-12-28 | [#21](https://github.com/lanmaozdwyl/daily-algorithm/issues/21) |
-| Day 22 | 动态规划 | 动态规划入门：从爬楼梯到状态转移方程 | ⬜ 待学习 | - |
+| Day 22 | 动态规划 | 动态规划入门：从爬楼梯到状态转移方程 | ✅ 2026-12-29 | [#22](https://github.com/lanmaozdwyl/daily-algorithm/issues/22) |
 | Day 23 | 动态规划 | 动态规划经典：0-1 背包问题 | ⬜ 待学习 | - |
 | Day 24 | 动态规划 | 动态规划进阶：最长递增子序列与编辑距离 | ⬜ 待学习 | - |
 | Day 25 | 图论 | 图论基础：邻接表、邻接矩阵与遍历 | ⬜ 待学习 | - |
