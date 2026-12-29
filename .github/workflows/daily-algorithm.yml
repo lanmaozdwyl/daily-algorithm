@@ -1,15 +1,19 @@
 name: Daily Algorithm Lesson
 
-on:
+'on':
   schedule:
     # 每天 UTC 00:00 运行 = 北京时间 08:00
     - cron: '0 0 * * *'
   workflow_dispatch:
     inputs:
       day:
-        description: '可选：手动指定发布第几天（留空则自动发布下一天）'
+        description: '指定编号可单独补发未发课程，留空按北京时间每天补最早一课'
         required: false
         type: string
+
+concurrency:
+  group: daily-algorithm-publisher
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -19,13 +23,19 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      # Queued runs and reruns must see progress committed after the original event.
+      - name: Checkout latest default branch
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Test publisher offline
+        run: python3 -B -m unittest discover -s tests -p 'test_publish*.py' -v
 
       - name: Publish daily algorithm issue and update progress
         env:
@@ -34,17 +44,30 @@ jobs:
           TARGET_DAY: ${{ inputs.day }}
         run: |
           if [ -n "$TARGET_DAY" ]; then
-            python3 scripts/publish_daily.py --day "$TARGET_DAY"
+            python3 -B scripts/publish_daily.py --day="$TARGET_DAY"
           else
-            python3 scripts/publish_daily.py
+            python3 -B scripts/publish_daily.py
           fi
 
       - name: Commit updated state and README
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state.json README.md
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update daily algorithm progress"
-            git push
+          git add -- state.json README.md
+          if git diff --cached --quiet; then
+            exit 0
+          elif [ "$?" -ne 1 ]; then
+            echo "::error::无法检查进度变更，请核对已有 Issue 和仓库状态。"
+            exit 1
+          fi
+          if ! git commit -m "chore: update daily algorithm progress"; then
+            echo "::error::进度提交失败，请核对已有 Issue 后重跑恢复。"
+            exit 1
+          fi
+          if ! git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"; then
+            echo "::error::进度推送失败，请核对默认分支最新进度和已有 Issue 后重跑，勿强推。"
+            exit 1
           fi
