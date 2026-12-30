@@ -37,7 +37,7 @@ python3 -B -m unittest discover -s tests -v
 ## 课程发布进度
 
 <!-- PROGRESS_START -->
-已发布 **22 / 30** 课。学习完成情况请查看各期 Issue 的打卡记录。
+已发布 **23 / 30** 课。学习完成情况请查看各期 Issue 的打卡记录。
 
 | 天数 | 分类 | 主题 | 发布状态（北京时间） | Issue |
 | :---: | :---: | :--- | :---: | :---: |
@@ -63,7 +63,7 @@ python3 -B -m unittest discover -s tests -v
 | Day 20 | 核心思想 | [回溯算法（下）：剪枝优化与 N 皇后](lessons/day-20-backtracking-pruning.md) | 已发布 2026-12-27 | [#20](https://github.com/lanmaozdwyl/daily-algorithm/issues/20) |
 | Day 21 | 核心思想 | [贪心算法：每一步都选当前最优](lessons/day-21-greedy-basics.md) | 已发布 2026-12-28 | [#21](https://github.com/lanmaozdwyl/daily-algorithm/issues/21) |
 | Day 22 | 动态规划 | [动态规划入门：从爬楼梯到状态转移方程](lessons/day-22-dp-intro.md) | 已发布 2026-12-29 | [#22](https://github.com/lanmaozdwyl/daily-algorithm/issues/22) |
-| Day 23 | 动态规划 | [动态规划经典：0-1 背包问题](lessons/day-23-dp-knapsack.md) | 待发布 | - |
+| Day 23 | 动态规划 | [动态规划经典：0-1 背包问题](lessons/day-23-dp-knapsack.md) | 已发布 2026-12-30 | [#23](https://github.com/lanmaozdwyl/daily-algorithm/issues/23) |
 | Day 24 | 动态规划 | [动态规划进阶：最长递增子序列与编辑距离](lessons/day-24-dp-subsequence.md) | 待发布 | - |
 | Day 25 | 图论 | [图论基础：邻接表、邻接矩阵与遍历](lessons/day-25-graph-representation.md) | 待发布 | - |
 | Day 26 | 图论 | [拓扑排序：解决任务依赖与课程表问题](lessons/day-26-topological-sort.md) | 待发布 | - |
