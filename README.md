@@ -37,7 +37,7 @@ python3 -B -m unittest discover -s tests -v
 ## 课程发布进度
 
 <!-- PROGRESS_START -->
-已发布 **25 / 30** 课。学习完成情况请查看各期 Issue 的打卡记录。
+已发布 **26 / 30** 课。学习完成情况请查看各期 Issue 的打卡记录。
 
 | 天数 | 分类 | 主题 | 发布状态（北京时间） | Issue |
 | :---: | :---: | :--- | :---: | :---: |
@@ -66,7 +66,7 @@ python3 -B -m unittest discover -s tests -v
 | Day 23 | 动态规划 | [动态规划经典：0-1 背包问题](lessons/day-23-dp-knapsack.md) | 已发布 2026-12-30 | [#23](https://github.com/lanmaozdwyl/daily-algorithm/issues/23) |
 | Day 24 | 动态规划 | [动态规划进阶：最长递增子序列与编辑距离](lessons/day-24-dp-subsequence.md) | 已发布 2026-12-31 | [#24](https://github.com/lanmaozdwyl/daily-algorithm/issues/24) |
 | Day 25 | 图论 | [图论基础：邻接表、邻接矩阵与遍历](lessons/day-25-graph-representation.md) | 已发布 2027-01-01 | [#25](https://github.com/lanmaozdwyl/daily-algorithm/issues/25) |
-| Day 26 | 图论 | [拓扑排序：解决任务依赖与课程表问题](lessons/day-26-topological-sort.md) | 待发布 | - |
+| Day 26 | 图论 | [拓扑排序：解决任务依赖与课程表问题](lessons/day-26-topological-sort.md) | 已发布 2027-01-02 | [#26](https://github.com/lanmaozdwyl/daily-algorithm/issues/26) |
 | Day 27 | 图论 | [最短路径：Dijkstra 算法](lessons/day-27-dijkstra.md) | 待发布 | - |
 | Day 28 | 数据结构 | [并查集（Union-Find）：高效维护连通性](lessons/day-28-union-find.md) | 待发布 | - |
 | Day 29 | 数据结构 | [前缀树（Trie）：搜索引擎自动补全的原理](lessons/day-29-trie.md) | 待发布 | - |
