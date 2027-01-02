@@ -30,3 +30,12 @@
 - **实际验证**：
 - **下一步**：
 ```
+
+### 2027-01-02 D4-R-01 第 27 课 Dijkstra 本地候选
+
+- **负责人**：每日算法实施与维护，交由项目总控独立验收。
+- **分支 / worktree**：主工作区 `/Users/lanmao/Documents/Codex/lanmapspace/daily-algorithm`。执行 `git fetch origin main` 和 `git merge --ff-only origin/main`，将本地 `main` 从 `19e662b` 快进至 `a8f668d`，从该基线切出 `codex/d4-r-01-day27-fix`。
+- **文件范围**：`lessons/day-27-dijkstra.md` 修正大整数路径判断，解释平行边的复杂度，澄清导言、负权反例及两道练习。`tests/test_lesson_27.py` 更新代码摘要和参考判断，新增单条大边、大边串联及不可达终点回归。另在本文件追加交接。
+- **状态与依赖**：`state.json` 和 `README.md` 保持基线的 26/30，其他课稿、发布器和工作流未改。候选仅在本地，未推送或发布。
+- **实际验证**：Python 3.9.6，经 `mac-heavy` 错峰执行。`/usr/bin/python3 -B -m unittest discover -s tests -v` 通过 136/136，零失败、错误或跳过。剥离 GitHub 凭据及仓库变量后仅运行一次 `/usr/bin/python3 -B scripts/publish_daily.py --day 27 --dry-run`，退出码 0。证据目录中的 `verify-day27.py` 复验通过 32/32，覆盖 848 张图、9,243 对起终点及预览全文。
+- **下一步**：总控复核候选与远端最新进度，再决定是否快进合入。证据位于 `项目总控/核对记录/2027-01-01/D4-R-01/`。

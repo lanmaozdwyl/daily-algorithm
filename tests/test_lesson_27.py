@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 LESSON = Path(__file__).resolve().parents[1] / "lessons/day-27-dijkstra.md"
-REVIEWED_SHA256 = "ba4bce219be163fd5cdfd2e1ff752a0a23aa57f7963ccaf5b1bd42c6a40e6fc7"
+REVIEWED_SHA256 = "9ecc5edddb67fe00f3d2a28f3a035fc4e3b70402d7930101e19c8ca3fac2bf93"
 FENCE = chr(96) * 3
 
 
@@ -22,7 +22,7 @@ def bellman_ford(num_nodes: int, edges: list[tuple[int, int, int]], start: int) 
     for _ in range(max(0, num_nodes - 1)):
         updated = False
         for u, v, w in edges:
-            if not math.isinf(dist[u]) and dist[u] + w < dist[v]:
+            if dist[u] != math.inf and dist[u] + w < dist[v]:
                 dist[v] = dist[u] + w
                 updated = True
         if not updated:
@@ -59,6 +59,9 @@ class Day27Tests(unittest.TestCase):
             (3, [(0, 1, 0), (1, 0, 0), (0, 1, 5), (1, 2, 2), (0, 2, 7)], 0),
             # 含不可达节点
             (4, [(0, 1, 2), (2, 3, 1)], 0),
+            # 单条边或多条边的总权重可能超过浮点数范围
+            (2, [(0, 1, 10**309)], 0),
+            (4, [(0, 1, 10**308), (1, 2, 10**308)], 0),
         ]
         rng = random.Random(2701)
         for _ in range(40):
@@ -80,13 +83,31 @@ class Day27Tests(unittest.TestCase):
                 for target in range(n):
                     dist, path = shortest_path(n, edges, start, target)
                     self.assertEqual(dist, expected[target])
-                    if math.isinf(expected[target]):
+                    if expected[target] == math.inf:
                         self.assertEqual(path, [])
                     else:
                         self.assertEqual(path[0], start)
                         self.assertEqual(path[-1], target)
                         total = sum(edge_min[(a, b)] for a, b in zip(path, path[1:]))
                         self.assertEqual(total, expected[target])
+
+    def test_single_large_integer_edge(self):
+        weight = 10**309
+        edges = [(0, 1, weight)]
+        self.assertEqual(self.ns["dijkstra"](2, edges, 0), [0, weight])
+        self.assertEqual(self.ns["shortest_path"](2, edges, 0, 1), (weight, [0, 1]))
+
+    def test_large_integer_path_sum(self):
+        weight = 10**308
+        edges = [(0, 1, weight), (1, 2, weight)]
+        self.assertEqual(self.ns["dijkstra"](3, edges, 0), [0, weight, 2 * weight])
+        self.assertEqual(self.ns["shortest_path"](3, edges, 0, 2), (2 * weight, [0, 1, 2]))
+
+    def test_unreachable_in_large_integer_graph(self):
+        weight = 10**308
+        edges = [(0, 1, weight), (1, 2, weight)]
+        self.assertEqual(self.ns["dijkstra"](4, edges, 0), [0, weight, 2 * weight, math.inf])
+        self.assertEqual(self.ns["shortest_path"](4, edges, 0, 3), (math.inf, []))
 
     def test_negative_weight_and_bounds(self):
         dijkstra = self.ns["dijkstra"]
